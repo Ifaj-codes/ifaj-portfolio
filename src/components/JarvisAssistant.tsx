@@ -477,14 +477,14 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
         >
           {/* Assistant header */}
           <div
-            className="flex items-center justify-between border-b border-white/10 px-4 py-3"
+            className="flex items-center justify-between gap-2 border-b border-white/10 px-3.5 py-2.5"
             style={{
               background:
                 "linear-gradient(135deg, rgba(15, 23, 42, 0.94) 0%, rgba(11, 17, 30, 0.96) 65%, rgba(28, 25, 23, 0.72) 100%)",
             }}
           >
-            <div className="flex items-center gap-3">
-              <div className="relative flex h-10 w-10 items-center justify-center">
+            <div className="flex min-w-0 flex-1 items-center gap-2.5">
+              <div className="relative flex h-9 w-9 shrink-0 items-center justify-center">
                 <span
                   aria-hidden="true"
                   className={`jarvis-orb-ring absolute inset-0 rounded-full border-2 border-dashed ${
@@ -496,7 +496,7 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
                   className="absolute inset-1.5 rounded-full border border-white/15"
                 />
                 <span
-                  className={`h-3 w-3 rounded-full ${persona === "friday" ? "bg-amber-400" : "bg-cyan-400"}`}
+                  className={`h-2.5 w-2.5 rounded-full ${persona === "friday" ? "bg-amber-400" : "bg-cyan-400"}`}
                   style={{
                     boxShadow:
                       loading || speaking
@@ -508,62 +508,33 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
                 />
               </div>
 
-              <div>
+              <div className="min-w-0">
                 <div className="flex items-center gap-2">
-                  <p className="font-mono text-xs font-semibold tracking-wider text-slate-100">
+                  <p className="truncate font-mono text-xs font-semibold tracking-wider text-slate-100">
                     {persona === "friday" ? "FRIDAY" : "JARVIS"} ·{" "}
                     <span className="text-cyan-300">AI Butler</span>
                   </p>
                   {speaking ? (
-                    <span className="inline-flex h-3 items-end gap-0.5" aria-hidden="true">
+                    <span className="inline-flex h-3 shrink-0 items-end gap-0.5" aria-hidden="true">
                       <span className="jarvis-eq-bar h-3 w-0.5 rounded bg-cyan-400" style={{ animationDelay: "0ms" }} />
                       <span className="jarvis-eq-bar h-3 w-0.5 rounded bg-amber-400" style={{ animationDelay: "150ms" }} />
                       <span className="jarvis-eq-bar h-3 w-0.5 rounded bg-cyan-400" style={{ animationDelay: "300ms" }} />
                     </span>
                   ) : (
-                    <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                    <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400" />
                   )}
                 </div>
-                <p className="font-mono text-[10px] text-slate-400">
+                <p className="truncate font-mono text-[10px] text-slate-400">
                   {speaking
                     ? `${persona === "friday" ? "FRIDAY" : "JARVIS"} speaking...`
                     : loading
                     ? "Thinking..."
-                    : "Visuals · Math · Weather · GitHub · EN/বাংলা/HI/UR"}
+                    : "Math · Art · Weather · GitHub · EN/বাংলা/HI/UR"}
                 </p>
               </div>
             </div>
 
-            <div className="flex items-center gap-0.5">
-              {/* Voice toggle: JARVIS or FRIDAY */}
-              <div
-                role="group"
-                aria-label="Butler voice persona"
-                className="mr-1 inline-flex rounded-lg border border-white/10 bg-[#060911] p-0.5 font-mono text-[10px]"
-              >
-                {(["jarvis", "friday"] as const).map((p) => {
-                  const active = persona === p;
-                  return (
-                    <button
-                      key={p}
-                      type="button"
-                      onClick={() => {
-                        stopAudio();
-                        setPersona(p);
-                      }}
-                      className={`rounded-md px-2 py-1 uppercase transition-colors ${
-                        active
-                          ? p === "friday"
-                            ? "bg-amber-500/20 text-amber-200"
-                            : "bg-cyan-400/20 text-cyan-200"
-                          : "text-slate-400 hover:text-slate-200"
-                      }`}
-                    >
-                      {p}
-                    </button>
-                  );
-                })}
-              </div>
+            <div className="flex shrink-0 items-center gap-0.5">
               <button
                 type="button"
                 onClick={() => {
@@ -571,7 +542,7 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
                   setTurns([WELCOME_TURN]);
                 }}
                 aria-label="Clear JARVIS chat"
-                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                className="inline-flex min-h-9 min-w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
               >
                 <Trash2 className="h-4 w-4" />
               </button>
@@ -579,7 +550,7 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
                 type="button"
                 onClick={() => setExpanded((v) => !v)}
                 aria-label={expanded ? "Dock JARVIS" : "Expand JARVIS"}
-                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                className="inline-flex min-h-9 min-w-8 items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
               >
                 {expanded ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
               </button>
@@ -587,7 +558,7 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
                 type="button"
                 onClick={() => setSettingsOpen((v) => !v)}
                 aria-label="Configure AI Provider"
-                className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl transition-colors hover:bg-white/10 ${
+                className={`inline-flex min-h-9 min-w-8 items-center justify-center rounded-lg transition-colors hover:bg-white/10 ${
                   settingsOpen || byokKey ? "text-cyan-300" : "text-slate-400"
                 }`}
               >
@@ -600,7 +571,7 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
                   setVoiceEnabled((v) => !v);
                 }}
                 aria-label={voiceEnabled ? "Mute JARVIS voice" : "Enable JARVIS voice"}
-                className={`inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl transition-colors hover:bg-white/10 ${
+                className={`inline-flex min-h-9 min-w-8 items-center justify-center rounded-lg transition-colors hover:bg-white/10 ${
                   voiceEnabled ? "text-cyan-300" : "text-slate-400"
                 }`}
               >
@@ -610,7 +581,7 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label="Back to Portfolio"
-                className="ml-1 inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 font-mono text-[11px] font-medium text-slate-200 transition-colors hover:border-cyan-400/40 hover:bg-white/10 hover:text-white"
+                className="ml-1 inline-flex min-h-9 shrink-0 items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 font-mono text-[11px] font-medium text-slate-200 transition-colors hover:border-cyan-400/40 hover:bg-white/10 hover:text-white"
               >
                 <ArrowLeft className="h-3.5 w-3.5 text-cyan-300" />
                 <span className="sm:hidden">Back</span>
@@ -619,23 +590,54 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
             </div>
           </div>
 
-          {/* Mode tabs */}
-          <div className="flex flex-wrap gap-1.5 border-b border-white/10 bg-[#0a101f] px-3 py-2">
-            {(Object.keys(MODE_PROMPTS) as ModeKey[]).map((m) => {
-              const active = activeMode === m;
-              return (
-                <button
-                  key={m}
-                  type="button"
-                  onClick={() => setActiveMode(m)}
-                  className={`rounded-lg px-2.5 py-1 font-mono text-[10px] transition-colors ${
-                    active ? "bg-cyan-400/20 text-cyan-200 border border-cyan-400/40" : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
-                  }`}
-                >
-                  {MODE_PROMPTS[m].label}
-                </button>
-              );
-            })}
+          {/* Mode tabs and voice switcher */}
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 bg-[#0a101f] px-3 py-2">
+            <div className="flex flex-wrap gap-1">
+              {(Object.keys(MODE_PROMPTS) as ModeKey[]).map((m) => {
+                const active = activeMode === m;
+                return (
+                  <button
+                    key={m}
+                    type="button"
+                    onClick={() => setActiveMode(m)}
+                    className={`rounded-lg px-2 py-1 font-mono text-[10px] transition-colors ${
+                      active ? "bg-cyan-400/20 text-cyan-200 border border-cyan-400/40" : "text-slate-400 hover:bg-white/5 hover:text-slate-200"
+                    }`}
+                  >
+                    {MODE_PROMPTS[m].label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div
+              role="group"
+              aria-label="Butler voice persona"
+              className="inline-flex shrink-0 rounded-lg border border-white/10 bg-[#060911] p-0.5 font-mono text-[10px]"
+            >
+              {(["jarvis", "friday"] as const).map((p) => {
+                const active = persona === p;
+                return (
+                  <button
+                    key={p}
+                    type="button"
+                    onClick={() => {
+                      stopAudio();
+                      setPersona(p);
+                    }}
+                    className={`rounded-md px-2 py-0.5 uppercase transition-colors ${
+                      active
+                        ? p === "friday"
+                          ? "bg-amber-500/20 text-amber-200"
+                          : "bg-cyan-400/20 text-cyan-200"
+                        : "text-slate-400 hover:text-slate-200"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
           {/* Optional API key settings */}
