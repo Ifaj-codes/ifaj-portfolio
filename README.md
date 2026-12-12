@@ -1,36 +1,98 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Nesar Uddin Ifaj — Developer Portfolio
 
-## Getting Started
+Personal portfolio website built with Next.js App Router, TypeScript, and Tailwind CSS to showcase my full-stack web engineering projects, academic timeline, certificates, and printable resume.
 
-First, run the development server:
+- **Live Portfolio:** [https://ifaj-portfolio.vercel.app](https://ifaj-portfolio.vercel.app)
+- **Printable CV:** [https://ifaj-portfolio.vercel.app/cv](https://ifaj-portfolio.vercel.app/cv)
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+---
+
+## Key Features
+
+- **Project Showcase & Architecture Modals:** Category filtering (`Full-Stack`, `Backend & Python`, `Frontend & Tools`), interactive system previews (including a live SVG architecture diagram for Frame Production), and direct links to live apps and GitHub repos.
+- **Interactive Tech Stack & Dark/Cream Theme:** Switchable dark and warm ivory color modes persisted in `localStorage`, plus a `Ctrl/Cmd + K` command palette for quick navigation.
+- **Verified Credentials & Education:** BAIUST CSE timeline, SSC/HSC results, downloadable competition/volunteer PDFs, and zoomable marathon certificates.
+- **Print-Ready ATS Resume (`/cv`):** Single-page printable CV route formatted cleanly for PDF export.
+- **JARVIS / FRIDAY AI Butler (`Ctrl/Cmd + J`):** Built-in interactive assistant supporting English, Bangla, Banglish, Hindi, and Urdu with:
+  - Selectable `JARVIS` and `FRIDAY` speech output via `/api/tts`
+  - Recursive-descent math evaluator (`src/lib/safeMath.ts`)
+  - Live city weather lookup (Open-Meteo), GitHub repository status, and Wikipedia/DuckDuckGo/StackOverflow search
+  - Visual artwork rendering via `/api/jarvis`
+  - Optional BYOK or environment key support for Gemini, Claude, OpenAI, Groq, OpenRouter, and ElevenLabs
+
+---
+
+## Tech Stack
+
+- **Framework:** Next.js 16 (App Router, Turbopack), React 19, TypeScript
+- **Styling & Icons:** Tailwind CSS v4, Lucide React
+- **Audio & API Routes:** Next.js Route Handlers (`/api/jarvis`, `/api/tts`), `msedge-tts`
+- **Deployment:** Vercel
+
+---
+
+## Project Structure
+
+```text
+src/
+├── app/
+│   ├── api/
+│   │   ├── jarvis/route.ts   # Assistant router, image generation, weather & GitHub lookups
+│   │   └── tts/route.ts      # JARVIS / FRIDAY voice synthesis cascade
+│   ├── cv/page.tsx           # Printable single-page CV
+│   ├── globals.css           # Theme tokens, grid backdrop, and float keyframes
+│   ├── layout.tsx            # Fonts, metadata, and JSON-LD schema
+│   └── page.tsx              # Home page entry
+├── components/
+│   ├── BrandIcons.tsx
+│   ├── CertModal.tsx
+│   ├── CommandPalette.tsx
+│   ├── FrameArchDiagram.tsx
+│   ├── JarvisAssistant.tsx   # Interactive AI Butler drawer and audio player
+│   ├── PortfolioApp.tsx      # Main layout, project showcase, timeline, and contact
+│   ├── PrintCvButton.tsx
+│   ├── ProjectModal.tsx
+│   └── SpotlightCard.tsx
+├── data/
+│   └── portfolio.ts          # Projects, skills, education, certificates, and contact info
+└── lib/
+    ├── imageGen.ts           # SVG artwork fallback generator
+    ├── jarvisEngine.ts       # Intent routing and response planner
+    ├── jarvisKnowledge.ts    # Multilingual jokes, riddles, motivation, and DSA notes
+    └── safeMath.ts           # Safe arithmetic, percentage, and quadratic solver
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+---
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Running Locally
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+```bash
+git clone https://github.com/Ifaj-codes/ifaj-portfolio.git
+cd ifaj-portfolio
+npm install
+npm run dev
+```
 
-## Learn More
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-To learn more about Next.js, take a look at the following resources:
+### Optional Environment Variables
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+The portfolio and built-in assistant tools work out of the box without any keys. To enable cloud LLM chat or custom studio voices locally or on Vercel, add any of these in `.env.local`:
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+```env
+GEMINI_API_KEY=
+OPENAI_API_KEY=
+ANTHROPIC_API_KEY=
+GROQ_API_KEY=
+OPENROUTER_API_KEY=
+ELEVENLABS_API_KEY=
+```
 
-## Deploy on Vercel
+---
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+## Contact
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Email:** nesaruddinifaj@gmail.com
+- **GitHub:** [github.com/Ifaj-codes](https://github.com/Ifaj-codes)
+- **LinkedIn:** [linkedin.com/in/nesar-uddin-ifaj-0a8567446](https://www.linkedin.com/in/nesar-uddin-ifaj-0a8567446)
+- **Location:** Cumilla, Bangladesh
