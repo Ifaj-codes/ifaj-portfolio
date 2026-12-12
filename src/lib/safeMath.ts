@@ -1,4 +1,4 @@
-/** Safe recursive-descent math parser, quadratic solver & base converter (zero eval). */
+// Safe recursive-descent math parser, quadratic solver, and base converter (no eval)
 
 export interface MathResult {
   expression: string;

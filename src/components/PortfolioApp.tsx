@@ -447,7 +447,7 @@ export function PortfolioApp() {
                     style={{ backgroundColor: "rgba(7, 8, 12, 0.72)", color: "#f7f4ed" }}
                   >
                     <span className="h-1.5 w-1.5 rounded-full bg-cyan-400" style={{ boxShadow: "0 0 8px #22d3ee" }} />
-                    <span className="font-mono text-[10px] tracking-wide">AI Butler · Live</span>
+                    <span className="font-mono text-[10px] tracking-wide">BAIUST · CSE 3-2</span>
                   </div>
                   <div
                     className="absolute inset-x-0 bottom-0 flex items-center justify-between gap-2 px-4 py-3 backdrop-blur-md"
@@ -479,7 +479,7 @@ export function PortfolioApp() {
                 <div className="flex items-center gap-2">
                   <Code2 className="h-4 w-4" style={{ color: "var(--accent)" }} />
                   <h2 className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-                    Interactive Engineering Stack
+                    Tech Stack
                   </h2>
                 </div>
                 <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Skill categories">
@@ -1021,7 +1021,8 @@ export function PortfolioApp() {
           <p>© 2026 {PROFILE.name}</p>
           <div className="flex items-center gap-5 font-mono">
             <Link href="/cv" className="hover:text-[var(--fg)]">cv</Link>
-            <a href="/llms.txt" className="hover:text-[var(--fg)]">llms.txt</a>
+            <a href={PROFILE.github} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--fg)]">github</a>
+            <a href={PROFILE.linkedin} target="_blank" rel="noopener noreferrer" className="hover:text-[var(--fg)]">linkedin</a>
             <a href="#top" className="hover:text-[var(--fg)]">top ↑</a>
           </div>
         </div>

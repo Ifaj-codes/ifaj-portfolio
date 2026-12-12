@@ -413,7 +413,7 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
         {
           id: nextId("err"),
           role: "jarvis",
-          text: "Slight turbulence on the neural uplink — try again in a moment, or inspect any project directly.",
+          text: "Connection hiccup reaching the server. Please try again in a second, or inspect any project directly.",
         },
       ]);
     } finally {

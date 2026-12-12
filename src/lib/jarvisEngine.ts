@@ -77,8 +77,8 @@ function localizedGreeting(lang: JarvisLang, persona: ButlerPersona): string {
       return `خوش آمدید! میں ${butlerName} ہوں — ${PROFILE.name} کا AI بٹلر۔ مزاح، پہیلیاں، موٹیویشن، ریاضی، کوڈنگ یا کوئی بھی AI تصویر — فرمائیے کیا حکم ہے؟`;
     default:
       return persona === "friday"
-        ? `Online and ready, boss. I am **FRIDAY**, ${PROFILE.name}'s AI Butler — sharp on engineering, dry wit, live weather & GitHub lookups, math, and instant Flux art. What are we tackling first?`
-        : `At your service. I am **JARVIS**, ${PROFILE.name}'s AI Butler — dry British wit meets full-stack telemetry. Ask me to generate any visual concept, solve equations, drop clever banter or riddles, pull live weather & GitHub data, or walk through his systems.`;
+        ? `Online and ready, boss. I am **FRIDAY**, ${PROFILE.name}'s AI Butler — happy to help with engineering walkthroughs, dry wit, live weather & GitHub lookups, math, and custom artwork. What are we looking at first?`
+        : `At your service. I am **JARVIS**, ${PROFILE.name}'s AI Butler — happy to walk through his shipped systems, draw custom artwork, solve equations, pull live weather or GitHub info, or share a joke.`;
   }
 }
 
@@ -484,14 +484,14 @@ export function planAndRespond(
     const prefixMatch = q.match(/^([a-zA-Z\s]{2,24})\s+(?:weather|temperature|forecast)/i);
     const rawCity = (prepMatch?.[1] || prefixMatch?.[1] || "Cumilla").replace(/[?!.,]+$/g, "").trim();
     const city = /^(what|is|the|today|todays|how|current|check|get)$/i.test(rawCity) ? "Cumilla" : rawCity;
-    trace.push({ tool: `weather_dispatch("${city}")`, result: "Fetching Open-Meteo telemetry" });
+    trace.push({ tool: `weather_dispatch("${city}")`, result: "Fetching Open-Meteo weather" });
     return {
       mode: "jarvis-core",
       lang,
       trace,
       actions: [],
       needsWeatherCity: city,
-      reply: `Checking live atmospheric telemetry for ${city}...`,
+      reply: `Checking current weather for ${city}...`,
     };
   }
 

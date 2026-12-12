@@ -22,8 +22,8 @@ function buildSystemPrompt(persona: ButlerPersona): string {
 
   const personaDesc =
     persona === "friday"
-      ? "FRIDAY — Nesar Uddin Ifaj's sharp, witty Irish-accented AI Butler & engineering co-pilot"
-      : "JARVIS — Nesar Uddin Ifaj's refined, witty British-accented AI Butler & engineering polymath";
+      ? "FRIDAY, Nesar Uddin Ifaj's helpful, witty Irish-style AI Butler"
+      : "JARVIS, Nesar Uddin Ifaj's helpful, witty British-style AI Butler";
 
   return (
     `You are ${personaDesc} inside his portfolio. ` +
@@ -103,7 +103,7 @@ async function callOpenAICompat(
 }
 
 async function generateRealAiImage(prompt: string, openaiKey?: string, seed = 42): Promise<GeneratedMedia | null> {
-  // Tier 1: DALL-E 3 if OpenAI key available
+  // Use OpenAI image generation if configured
   if (openaiKey) {
     try {
       const res = await fetch("https://api.openai.com/v1/images/generations", {
@@ -121,11 +121,11 @@ async function generateRealAiImage(prompt: string, openaiKey?: string, seed = 42
         if (url) return { url, title: prompt, styleTag: "DALL·E 3 Studio", source: "openai-dalle" };
       }
     } catch {
-      /* fallback to Pollinations Flux */
+      // Fall back to Pollinations Flux below
     }
   }
 
-  // Tier 2: Free Zero-Key Pollinations Flux AI Image Gen -> inline data URI
+  // Otherwise use Pollinations Flux without needing an API key
   try {
     const fluxUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(prompt)}?width=768&height=512&nologo=true&seed=${seed}`;
     const res = await fetch(fluxUrl, {
@@ -188,7 +188,7 @@ async function lookupWeather(city: string): Promise<string | null> {
     const cur = wx.current;
     if (!cur || typeof cur.temperature_2m !== "number") return null;
     const displayCity = city.toLowerCase() === "cumilla" ? "Cumilla" : loc.name;
-    return `**${displayCity}${loc.country ? `, ${loc.country}` : ""}** live telemetry: **${cur.temperature_2m}°C** (feels like **${cur.apparent_temperature ?? cur.temperature_2m}°C**), Humidity **${cur.relative_humidity_2m ?? "--"}%**, Wind **${cur.wind_speed_10m ?? "--"} km/h**.`;
+    return `Current weather in **${displayCity}${loc.country ? `, ${loc.country}` : ""}**: **${cur.temperature_2m}°C** (feels like **${cur.apparent_temperature ?? cur.temperature_2m}°C**), Humidity **${cur.relative_humidity_2m ?? "--"}%**, Wind **${cur.wind_speed_10m ?? "--"} km/h**.`;
   } catch {
     return null;
   }

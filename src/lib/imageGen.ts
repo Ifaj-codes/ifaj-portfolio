@@ -1,4 +1,4 @@
-/** Procedural Studio SVG Art Generator for zero-key reliable image synthesis. */
+// Fallback geometric SVG generator when an image request cannot reach Flux
 
 function hashPrompt(str: string): number {
   let h = 2166136261;

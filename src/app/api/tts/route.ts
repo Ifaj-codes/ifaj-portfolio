@@ -70,7 +70,7 @@ const GOOGLE_LANGS: Record<JarvisLang, string> = {
   ur: "ur",
 };
 
-/** Clean markdown, code blocks, and URLs so neural TTS speaks natural prose. */
+// Strip markdown, URLs, and code fences before speech synthesis
 function cleanTextForSpeech(raw: string): string {
   const withoutCode = raw.replace(/```[\s\S]*?```/g, " Code snippet is ready on screen. ");
   const cleaned = withoutCode
@@ -93,7 +93,7 @@ function cleanTextForSpeech(raw: string): string {
   return (lastStop > 150 ? slice.slice(0, lastStop + 1) : slice).trim();
 }
 
-/** Shared Gradio 5 SSE audio synthesizer guarded by a strict timeout budget. */
+// Shared Gradio queue client with timeout guard
 async function callGradioAudioEndpoint(params: {
   baseUrl: string;
   fnName: string;
