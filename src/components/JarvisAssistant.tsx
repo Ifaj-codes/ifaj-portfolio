@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import {
+  ArrowLeft,
   ArrowUpRight,
   Copy,
   Download,
@@ -15,7 +16,6 @@ import {
   Trash2,
   Volume2,
   VolumeX,
-  X,
 } from "lucide-react";
 import type {
   ButlerPersona,
@@ -453,15 +453,23 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
       )}
 
       {open && (
-        <aside
-          aria-label="JARVIS AI Butler"
-          role="dialog"
-          aria-modal={expanded}
-          className={`no-print fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#080b12]/96 text-slate-100 shadow-2xl backdrop-blur-2xl transition-all ${
-            expanded
-              ? "inset-4 mx-auto my-auto h-[min(86vh,820px)] w-[min(900px,calc(100vw-32px))]"
-              : "right-3 bottom-3 h-[min(650px,88vh)] w-[min(460px,calc(100vw-24px))] sm:right-6 sm:bottom-6"
-          }`}
+        <>
+          {expanded && (
+            <div
+              aria-hidden="true"
+              onClick={() => onOpenChange(false)}
+              className="no-print fixed inset-0 z-40 bg-black/60 backdrop-blur-xs"
+            />
+          )}
+          <aside
+            aria-label="JARVIS AI Butler"
+            role="dialog"
+            aria-modal={expanded}
+            className={`no-print fixed z-50 flex flex-col overflow-hidden rounded-2xl border border-slate-700/80 bg-[#080b12]/96 text-slate-100 shadow-2xl backdrop-blur-2xl transition-all ${
+              expanded
+                ? "inset-4 mx-auto my-auto h-[min(86vh,820px)] w-[min(900px,calc(100vw-32px))]"
+                : "right-3 bottom-3 h-[min(650px,88vh)] w-[min(460px,calc(100vw-24px))] sm:right-6 sm:bottom-6"
+            }`}
           style={{
             boxShadow:
               "0 30px 90px -18px rgba(0, 0, 0, 0.9), 0 0 38px -16px rgba(34, 211, 238, 0.18), inset 0 1px 0 rgba(255,255,255,0.08)",
@@ -601,10 +609,12 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
-                aria-label="Close JARVIS"
-                className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl text-slate-400 transition-colors hover:bg-white/10 hover:text-white"
+                aria-label="Back to Portfolio"
+                className="ml-1 inline-flex min-h-9 items-center gap-1 rounded-lg border border-white/15 bg-white/5 px-2.5 font-mono text-[11px] font-medium text-slate-200 transition-colors hover:border-cyan-400/40 hover:bg-white/10 hover:text-white"
               >
-                <X className="h-4 w-4" />
+                <ArrowLeft className="h-3.5 w-3.5 text-cyan-300" />
+                <span className="sm:hidden">Back</span>
+                <span className="hidden sm:inline">Portfolio</span>
               </button>
             </div>
           </div>
@@ -797,6 +807,7 @@ export function JarvisAssistant({ open, onOpenChange, onExecuteAction }: JarvisA
             </button>
           </form>
         </aside>
+        </>
       )}
     </>
   );

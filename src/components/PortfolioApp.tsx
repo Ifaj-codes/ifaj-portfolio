@@ -153,9 +153,11 @@ export function PortfolioApp() {
   const executeJarvisAction = useCallback(
     (action: JarvisAction) => {
       if (action.type === "scroll" && action.value) {
+        if (!action.autoExecute) setJarvisOpen(false);
         document.getElementById(action.value)?.scrollIntoView({ behavior: "smooth" });
       } else if (action.type === "filter" && action.value) {
         setCategory(action.value as "All" | ProjectCategory);
+        if (!action.autoExecute) setJarvisOpen(false);
         document.getElementById("work")?.scrollIntoView({ behavior: "smooth" });
       } else if (action.type === "open_project" && action.value) {
         const found = PROJECTS.find((p) => p.slug === action.value);
