@@ -71,7 +71,7 @@ export function IfajOsOverlay({ open, activeTab, onTabChange, onClose, onSwitch2
       >
         {/* Window Top Title Bar */}
         <div
-          className="flex flex-wrap items-center justify-between gap-3 border-b px-4 py-3"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3"
           style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
         >
           <div className="flex items-center gap-3">
@@ -120,7 +120,7 @@ export function IfajOsOverlay({ open, activeTab, onTabChange, onClose, onSwitch2
 
         {/* OS Navigation Tabs */}
         <div
-          className="flex gap-1 overflow-x-auto border-b px-4 py-2"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b px-4 py-2.5"
           style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}
           role="tablist"
         >
@@ -192,6 +192,7 @@ export function IfajOsOverlay({ open, activeTab, onTabChange, onClose, onSwitch2
                             src={p.previewImage}
                             alt={`${p.title} preview`}
                             fill
+                            loading="eager"
                             className="object-cover object-top"
                             sizes="(max-width: 768px) 100vw, 380px"
                           />
