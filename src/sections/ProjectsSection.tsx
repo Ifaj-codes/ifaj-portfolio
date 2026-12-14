@@ -19,9 +19,11 @@ function getCount(cat: "All" | ProjectCategory): string {
   return n < 10 ? `0${n}` : String(n);
 }
 
-export function ProjectsSection() {
+export function ProjectsSection({ initialProjectSlug }: { initialProjectSlug?: string | null } = {}) {
   const [category, setCategory] = useState<"All" | ProjectCategory>("All");
-  const [selected, setSelected] = useState<ProjectItem | null>(null);
+  const [selected, setSelected] = useState<ProjectItem | null>(() =>
+    initialProjectSlug ? (PROJECTS.find((p) => p.slug === initialProjectSlug) ?? null) : null,
+  );
   const [hovered, setHovered] = useState<ProjectItem | null>(null);
   const [cursor, setCursor] = useState({ x: 0, y: 0 });
 

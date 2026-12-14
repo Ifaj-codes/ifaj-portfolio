@@ -26,7 +26,8 @@ src/
 │   └── page.tsx                # PortfolioWorkspace entry
 ├── components/
 │   ├── room/
-│   │   ├── buildRamenScene.ts    # Ramen shop architecture, vending drinks, satellite & diners
+│   │   ├── buildRamenScene.ts    # Ramen shop architecture, drink fridge, orbital satellite & diners
+│   │   ├── DrinkFridgeModal.tsx  # Interactive chilled drink showcase jumping to 2D project/stack views
 │   │   ├── winterBird.ts         # Animated morning winter bird with Web Audio chirp synthesis
 │   │   ├── RamenChatOverlay.tsx  # Portrait chat & voice panel for Jarvis & Friday
 │   │   ├── IfajOsOverlay.tsx     # Interactive monitor showcase window

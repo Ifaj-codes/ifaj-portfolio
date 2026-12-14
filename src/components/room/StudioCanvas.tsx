@@ -17,12 +17,13 @@ import {
   type RoomTheme,
   type StationId,
 } from "./buildRamenScene";
+import { DrinkFridgeModal } from "./DrinkFridgeModal";
 import { IfajOsOverlay, type OsTab } from "./IfajOsOverlay";
 import { RamenChatOverlay } from "./RamenChatOverlay";
 import { PROFILE } from "@/data/portfolio";
 
 interface StudioCanvasProps {
-  onSwitch2D: () => void;
+  onSwitch2D: (target?: { section: "work" | "stack"; projectSlug?: string }) => void;
 }
 
 export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
@@ -44,12 +45,21 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
   const [activeStation, setActiveStation] = useState<StationId>("overview");
   const [osOpen, setOsOpen] = useState(false);
   const [osTab, setOsTab] = useState<OsTab>("projects");
+  const [fridgeOpen, setFridgeOpen] = useState(false);
+  const [fridgeFilter, setFridgeFilter] = useState<"All" | "Projects" | "Frontend" | "Backend">("All");
   const [chatOpen, setChatOpen] = useState(false);
   const [speaker, setSpeaker] = useState<AnimeCharacter>("jarvis");
   const [hoverLabel, setHoverLabel] = useState<{ text: string; x: number; y: number } | null>(null);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
 
-  const focusStation = (station: StationId, mode?: { osTab?: OsTab; chatSpeaker?: AnimeCharacter }) => {
+  const focusStation = (
+    station: StationId,
+    mode?: {
+      osTab?: OsTab;
+      chatSpeaker?: AnimeCharacter;
+      fridgeFilter?: "All" | "Projects" | "Frontend" | "Backend";
+    },
+  ) => {
     setActiveStation(station);
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
@@ -67,10 +77,18 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
 
     if (mode?.chatSpeaker) {
       setOsOpen(false);
+      setFridgeOpen(false);
       setSpeaker(mode.chatSpeaker);
       setTimeout(() => setChatOpen(true), 320);
+    } else if (mode?.fridgeFilter) {
+      setChatOpen(false);
+      setOsOpen(false);
+      handleRef.current?.setTalkingSpeaker(null);
+      setFridgeFilter(mode.fridgeFilter);
+      setTimeout(() => setFridgeOpen(true), 320);
     } else if (mode?.osTab) {
       setChatOpen(false);
+      setFridgeOpen(false);
       handleRef.current?.setTalkingSpeaker(null);
       setOsTab(mode.osTab);
       setTimeout(() => setOsOpen(true), 360);
@@ -162,6 +180,10 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         focusStation(hit.station, { chatSpeaker: hit.speaker ?? "jarvis" });
       } else if (hit.action === "bird") {
         ramenShop.singBird();
+      } else if (hit.action === "zap") {
+        ramenShop.triggerZap();
+      } else if (hit.action === "fridge") {
+        focusStation(hit.station, { fridgeFilter: hit.fridgeFilter ?? "All" });
       } else {
         focusStation(hit.station, { osTab: hit.osTab ?? "projects" });
       }
@@ -236,7 +258,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         <p className="text-base font-semibold">3D WebGL unavailable on this browser context.</p>
         <button
           type="button"
-          onClick={onSwitch2D}
+          onClick={() => onSwitch2D()}
           className="mt-4 rounded-lg px-4 py-2 text-sm font-medium"
           style={{ backgroundColor: "var(--ink)", color: "var(--bg)" }}
         >
@@ -283,7 +305,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={onSwitch2D}
+            onClick={() => onSwitch2D()}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-md hover:opacity-85"
             style={glassStyle}
           >
@@ -316,8 +338,8 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         </div>
       </header>
 
-      {/* Bottom Camera Preset Navigation Dock (Auto-hides while overlay is open) */}
-      {!chatOpen && !osOpen && (
+      {/* Bottom Camera Preset Navigation Dock */}
+      {!chatOpen && !osOpen && !fridgeOpen && (
         <nav
           aria-label="3D ramen shop navigation"
           className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3"
@@ -329,7 +351,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
             {(
               [
                 { id: "overview", label: "Overview" },
-                { id: "projects", label: "Projects", osTab: "projects" as OsTab },
+                { id: "projects", label: "Projects", fridgeFilter: "All" as const },
                 { id: "about", label: "About", osTab: "about" as OsTab },
                 { id: "credentials", label: "Certificates", osTab: "credentials" as OsTab },
                 { id: "contact", label: "Contact", osTab: "contact" as OsTab },
@@ -340,7 +362,16 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                 <button
                   key={btn.id}
                   type="button"
-                  onClick={() => focusStation(btn.id, "osTab" in btn ? { osTab: btn.osTab } : undefined)}
+                  onClick={() =>
+                    focusStation(
+                      btn.id,
+                      "fridgeFilter" in btn
+                        ? { fridgeFilter: btn.fridgeFilter }
+                        : "osTab" in btn
+                          ? { osTab: btn.osTab }
+                          : undefined,
+                    )
+                  }
                   className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-medium transition-colors"
                   style={{
                     backgroundColor: active ? (isNight ? "#f8fafc" : "var(--ink)") : "transparent",
@@ -357,7 +388,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       )}
 
       {/* Hover Tooltip */}
-      {hoverLabel && !osOpen && !chatOpen && (
+      {hoverLabel && !osOpen && !chatOpen && !fridgeOpen && (
         <div
           className="pointer-events-none fixed z-40 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium shadow-md backdrop-blur-md"
           style={{
@@ -372,7 +403,22 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         </div>
       )}
 
-      {/* Anime Jarvis & Friday Counter Chat */}
+      {/* Chilled Drink Fridge Modal (Opens 2D Page per Drink) */}
+      <DrinkFridgeModal
+        key={fridgeOpen ? fridgeFilter : "closed"}
+        open={fridgeOpen}
+        initialFilter={fridgeFilter}
+        onClose={() => {
+          setFridgeOpen(false);
+          focusStation("overview");
+        }}
+        onOpenDrink2D={(drink) => {
+          setFridgeOpen(false);
+          onSwitch2D({ section: drink.targetSection, projectSlug: drink.projectSlug });
+        }}
+      />
+
+      {/* Counter Chat */}
       <RamenChatOverlay
         open={chatOpen}
         speaker={speaker}

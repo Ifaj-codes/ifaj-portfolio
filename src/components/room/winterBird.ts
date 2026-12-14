@@ -32,32 +32,95 @@ export function playWinterBirdSong(): void {
   const ctx = getAudioContext();
   if (!ctx) return;
 
-  const now = ctx.currentTime + 0.02;
-  // Melodic 5-note winter robin chirp phrase using gentle FM pitch glides
-  const notes = [
-    { start: 0.0, dur: 0.11, f1: 2450, f2: 3350, gain: 0.065 },
-    { start: 0.14, dur: 0.09, f1: 2950, f2: 2600, gain: 0.055 },
-    { start: 0.27, dur: 0.13, f1: 2600, f2: 3750, gain: 0.07 },
-    { start: 0.45, dur: 0.1, f1: 3400, f2: 2850, gain: 0.05 },
-    { start: 0.59, dur: 0.18, f1: 2700, f2: 3900, gain: 0.065 },
-  ];
+  const now = ctx.currentTime + 0.03;
 
-  for (const n of notes) {
+  // Warm open-air acoustic echo bus for natural outdoor morning depth
+  const master = ctx.createGain();
+  master.gain.value = 0.72;
+  master.connect(ctx.destination);
+
+  const delay = ctx.createDelay(0.4);
+  delay.delayTime.value = 0.14;
+  const echoFilter = ctx.createBiquadFilter();
+  echoFilter.type = "lowpass";
+  echoFilter.frequency.value = 2600;
+  const echoGain = ctx.createGain();
+  echoGain.gain.value = 0.28;
+  delay.connect(echoFilter);
+  echoFilter.connect(echoGain);
+  echoGain.connect(delay);
+  echoGain.connect(master);
+
+  const scheduleSyllable = (
+    startOffset: number,
+    dur: number,
+    fStart: number,
+    fMid: number,
+    fEnd: number,
+    peakGain: number,
+    trillHz = 0,
+    trillDepth = 0,
+  ) => {
+    const t0 = now + startOffset;
+    const tMid = t0 + dur * 0.45;
+    const t1 = t0 + dur;
+
     const osc = ctx.createOscillator();
-    const amp = ctx.createGain();
+    const harm = ctx.createOscillator();
     osc.type = "sine";
-    osc.frequency.setValueAtTime(n.f1, now + n.start);
-    osc.frequency.exponentialRampToValueAtTime(n.f2, now + n.start + n.dur);
+    harm.type = "triangle";
 
-    amp.gain.setValueAtTime(0.0001, now + n.start);
-    amp.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.022);
-    amp.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.dur);
+    osc.frequency.setValueAtTime(fStart, t0);
+    osc.frequency.exponentialRampToValueAtTime(fMid, tMid);
+    osc.frequency.exponentialRampToValueAtTime(fEnd, t1);
 
-    osc.connect(amp);
-    amp.connect(ctx.destination);
-    osc.start(now + n.start);
-    osc.stop(now + n.start + n.dur + 0.02);
-  }
+    harm.frequency.setValueAtTime(fStart * 2, t0);
+    harm.frequency.exponentialRampToValueAtTime(fMid * 2, tMid);
+    harm.frequency.exponentialRampToValueAtTime(fEnd * 2, t1);
+
+    if (trillHz > 0 && trillDepth > 0) {
+      const lfo = ctx.createOscillator();
+      const lfoGain = ctx.createGain();
+      lfo.frequency.value = trillHz;
+      lfoGain.gain.value = trillDepth;
+      lfo.connect(lfoGain);
+      lfoGain.connect(osc.frequency);
+      lfo.start(t0);
+      lfo.stop(t1 + 0.02);
+    }
+
+    const env = ctx.createGain();
+    env.gain.setValueAtTime(0.0001, t0);
+    env.gain.linearRampToValueAtTime(peakGain, t0 + Math.min(0.028, dur * 0.22));
+    env.gain.setValueAtTime(peakGain * 0.85, t1 - Math.min(0.035, dur * 0.25));
+    env.gain.exponentialRampToValueAtTime(0.0001, t1);
+
+    const harmGain = ctx.createGain();
+    harmGain.gain.value = 0.16;
+
+    osc.connect(env);
+    harm.connect(harmGain);
+    harmGain.connect(env);
+
+    env.connect(master);
+    env.connect(delay);
+
+    osc.start(t0);
+    harm.start(t0);
+    osc.stop(t1 + 0.02);
+    harm.stop(t1 + 0.02);
+  };
+
+  // Three-phrase lyrical morning birdsong: soft greeting whistle -> warble trill -> bright soaring trill
+  scheduleSyllable(0.0, 0.18, 2150, 2950, 3300, 0.065, 14, 45);
+  scheduleSyllable(0.22, 0.14, 3150, 2750, 2450, 0.055);
+  scheduleSyllable(0.42, 0.22, 2400, 3450, 3720, 0.072, 26, 130);
+
+  scheduleSyllable(0.76, 0.34, 2950, 3650, 3200, 0.07, 34, 210);
+  scheduleSyllable(1.16, 0.12, 3400, 3900, 3500, 0.055);
+
+  scheduleSyllable(1.42, 0.2, 2650, 3300, 2850, 0.062, 18, 80);
+  scheduleSyllable(1.66, 0.36, 2550, 3680, 4120, 0.076, 28, 150);
 }
 
 export function buildWinterBird(
@@ -159,7 +222,7 @@ export function buildWinterBird(
 
   const sing = () => {
     if (!active) return;
-    singUntil = lastElapsed + 1.1;
+    singUntil = lastElapsed + 2.2;
     playWinterBirdSong();
   };
 

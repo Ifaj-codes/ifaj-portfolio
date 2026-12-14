@@ -80,12 +80,12 @@ export function RamenChatOverlay({
     {
       id: "init-1",
       role: "jarvis",
-      text: "Hey! Pull up a stool — Friday and I are having miso ramen at Ifaj's stall. Ask either of us about his projects or skills!",
+      text: "Good evening, sir. All telemetry at Ifaj's shop is nominal — Friday and I are reviewing his shipped builds over ramen.",
     },
     {
       id: "init-2",
       role: "friday",
-      text: "Try clicking a vending drink for ZenSpace, or ask us in English or Bangla right here!",
+      text: "Ready when you are, Boss! Open the drink fridge beside us to inspect any project or tech drink, or ask us right here.",
     },
   ]);
   const [input, setInput] = useState("");
@@ -177,8 +177,14 @@ export function RamenChatOverlay({
 
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       const utt = new SpeechSynthesisUtterance(text);
-      utt.pitch = who === "friday" ? 1.18 : 0.94;
-      utt.rate = 1.02;
+      const voices = window.speechSynthesis.getVoices();
+      const targetLang = who === "jarvis" ? "en-GB" : "en-IE";
+      const matched =
+        voices.find((v) => v.lang.startsWith(targetLang)) ??
+        voices.find((v) => v.lang.startsWith("en-GB"));
+      if (matched) utt.voice = matched;
+      utt.pitch = who === "friday" ? 1.06 : 0.86;
+      utt.rate = who === "friday" ? 1.03 : 0.94;
       utt.onend = () => {
         setTalkingWho(null);
         onTalkingChange(null);

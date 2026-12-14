@@ -57,18 +57,22 @@ function localReply(message: string, speaker: Speaker): string {
   const mathResult = solveSimpleMath(message);
   if (mathResult) {
     return speaker === "jarvis"
-      ? `Between bites of tonkotsu ramen — ${mathResult}.`
-      : `Quick mental math while holding my chopsticks: ${mathResult}!`;
+      ? `Computation complete, sir. ${mathResult} — though I do recommend keeping an eye on your ramen temperature.`
+      : `Calculated in under a millisecond, Boss: ${mathResult}. Anything else on telemetry?`;
   }
 
   if (q.includes("zenspace")) {
     const z = PROJECTS.find((p) => p.slug === "zenspace");
-    return `${z?.title}: ${z?.summary} Live at ${z?.liveUrl}.`;
+    return speaker === "jarvis"
+      ? `Accessing ZenSpace telemetry, sir: ${z?.summary} Deployed at ${z?.liveUrl}.`
+      : `Pulling up ZenSpace for you, Boss! ${z?.summary} You can inspect it live or open the fridge for its full breakdown.`;
   }
 
   if (q.includes("fixmate")) {
     const f = PROJECTS.find((p) => p.slug === "fixmate");
-    return `${f?.title}: ${f?.summary} Live at ${f?.liveUrl}.`;
+    return speaker === "jarvis"
+      ? `FixMate schematics loaded, sir. ${f?.summary} Operating smoothly at ${f?.liveUrl}.`
+      : `FixMate's running hot, Boss — ${f?.summary} Click its drink in the fridge to view the 2D architecture sheet.`;
   }
 
   if (q.includes("project") || q.includes("work") || q.includes("build") || q.includes("repo")) {
@@ -76,37 +80,43 @@ function localReply(message: string, speaker: Speaker): string {
       .map((p) => `${p.title} (${p.stack.slice(0, 2).join(", ")})`)
       .join(", ");
     return speaker === "jarvis"
-      ? `Ifaj's top shipped builds include ${names} — click any soda bottle on the vending machine to inspect them!`
-      : `My favorites from Ifaj's shelf are ${names}. Check out the neon vending machine right next to our counter!`;
+      ? `Mr. Ifaj's primary deployments include ${names}. Shall I open the refrigerated beverage archive on your right, sir?`
+      : `Top builds on Deck, Boss: ${names}. Tap the drink fridge beside us to inspect any project and jump straight to its 2D sheet!`;
   }
 
   if (q.includes("education") || q.includes("baiust") || q.includes("study") || q.includes("gpa") || q.includes("school")) {
-    return `${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), plus GPA 5.00 in both HSC and SSC in Cumilla.`;
+    return speaker === "jarvis"
+      ? `Academic records confirm ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), preceded by GPA 5.00 honors in both HSC and SSC in Cumilla.`
+      : `All verified, Boss: ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), with straight GPA 5.00 in HSC and SSC from Cumilla.`;
   }
 
   if (q.includes("cert") || q.includes("marathon") || q.includes("run") || q.includes("race") || q.includes("iupc")) {
-    return `Ifaj completed the ${CERTIFICATES[0].title} (${CERTIFICATES[0].badge}), ${CERTIFICATES[1].title}, volunteered for BAIUST IUPC 2025, and led Team Vemom Squad in Prompt Engineering.`;
+    return speaker === "jarvis"
+      ? `Endurance telemetry shows the ${CERTIFICATES[0].title} (${CERTIFICATES[0].badge}) and ${CERTIFICATES[1].title}, alongside BAIUST IUPC 2025 coordination.`
+      : `Stamina checks out, Boss: ${CERTIFICATES[0].title}, ${CERTIFICATES[1].title}, IUPC volunteering, and Team Vemom Squad leadership!`;
   }
 
   if (q.includes("contact") || q.includes("email") || q.includes("phone") || q.includes("hire") || q.includes("cv")) {
-    return `You can reach ${PROFILE.name} at ${PROFILE.email} or ${PROFILE.phones[0]}, or open his printable resume at /cv.`;
+    return speaker === "jarvis"
+      ? `Direct communication channels for ${PROFILE.name} are open at ${PROFILE.email} and ${PROFILE.phones[0]}, with full credentials on /cv.`
+      : `You can ping ${PROFILE.name} directly at ${PROFILE.email} or ${PROFILE.phones[0]}, Boss — or grab the printable CV anytime.`;
   }
 
   if (q.includes("ramen") || q.includes("eat") || q.includes("food") || q.includes("hungry")) {
     return speaker === "jarvis"
-      ? "This miso broth at Ifaj's stall is top-tier. Ask Friday if she wants an extra egg — or ask us about Ifaj's projects!"
-      : "Hands off my extra ajitama egg, Jarvis! Anyway, I'm Friday — happy to walk you through Ifaj's code while this bowl is still hot.";
+      ? "Broth thermal integrity is optimal, sir. Even an AI butler appreciates slow-simmered tonkotsu before inspecting production code."
+      : "Best ramen spot in the sector, Boss! Zero 404s, extra egg, and a high-voltage satellite dish guarding the rooftop.";
   }
 
   if (isBangla) {
     return speaker === "jarvis"
-      ? "হাই! আমি জারভিস, আর পাশে ফ্রাইডে বসে র‍্যামেন খাচ্ছে। ইফাজের ZenSpace প্রজেক্ট, BAIUST CSE পড়াশোনা, বা ম্যারাথন সার্টিফিকেট—যেকোনো কিছু জিজ্ঞেস করতে পারেন!"
-      : "হ্যালো! আমি ফ্রাইডে। র‍্যামেন খেতে খেতে ইফাজের সব প্রজেক্ট, স্কিল আর কন্টাক্ট বলে দিতে পারি—কী জানতে চান বলুন!";
+      ? "শুভ সন্ধ্যা স্যার, আমি জার্ভিস। ইফাজের ZenSpace, FixMate, BAIUST CSE বা ম্যারাথন রেকর্ড—যেকোনো সিস্টেম ডেটা চাইলে জিজ্ঞেস করুন।"
+      : "হাই বস, আমি ফ্রাইডে! র‍্যামেন খেতে খেতেই ইফাজের সব প্রজেক্ট, টেক স্ট্যাক আর কন্টাক্ট বলে দিতে পারি—কী ওপেন করব বলুন?";
   }
 
   return speaker === "jarvis"
-    ? "Hey! I'm Jarvis — sitting here with Friday enjoying hot ramen at Ifaj's stall. Ask about ZenSpace, FixMate, his BAIUST CSE journey, or try a quick math question!"
-    : "Hi, I'm Friday! Jarvis and I hang out at Ifaj's counter. Ask me about his full-stack tech stack, marathon finishes, or how to contact him!";
+    ? "At your service, sir. I am J.A.R.V.I.S., monitoring Mr. Ifaj's shop alongside Friday. Ask about ZenSpace, FixMate, his BAIUST systems, or open the drink fridge for full breakdowns."
+    : "Friday online, Boss! All stall systems and rooftop telemetry are green. Ask me anything about Ifaj's builds or test a quick calculation.";
 }
 
 async function tryGemini(message: string, speaker: Speaker): Promise<string | null> {
@@ -115,8 +125,8 @@ async function tryGemini(message: string, speaker: Speaker): Promise<string | nu
 
   const systemPrompt =
     speaker === "jarvis"
-      ? `You are Jarvis, a friendly anime boy sitting at a cozy 3D ramen shop counter eating ramen beside Friday (an anime girl). You represent ${PROFILE.name}'s developer portfolio (${PROFILE.tagline}). Reply concisely in 1-3 natural sentences matching the user's language (English or Bangla). Mention real facts only: BAIUST CSE 3-2, ZenSpace, FixMate, Dev Stack Builder, Fit-Log, 10KM & 7.5K marathons, email ${PROFILE.email}.`
-      : `You are Friday, a sharp, cheerful anime girl sitting at a cozy 3D ramen shop counter eating ramen beside Jarvis (an anime boy). You represent ${PROFILE.name}'s developer portfolio (${PROFILE.tagline}). Reply concisely in 1-3 natural sentences matching the user's language (English or Bangla). Mention real facts only: BAIUST CSE 3-2, ZenSpace, FixMate, Dev Stack Builder, Fit-Log, 10KM & 7.5K marathons, email ${PROFILE.email}.`;
+      ? `You are J.A.R.V.I.S. (Paul Bettany's calm, dry-witted British AI butler style from Iron Man), dining on ramen beside F.R.I.D.A.Y. and representing ${PROFILE.name}'s portfolio (${PROFILE.tagline}). Address the user politely ("sir") with subtle dry humor and concise technical precision in 1-3 sentences matching English or Bangla. Real facts only: BAIUST CSE 3-2, ZenSpace, FixMate, Dev Stack Builder, Fit-Log, 10KM & 7.5K marathons, email ${PROFILE.email}.`
+      : `You are F.R.I.D.A.Y. (Kerry Condon's sharp, witty Irish AI assistant style from Iron Man), dining on ramen beside J.A.R.V.I.S. and representing ${PROFILE.name}'s portfolio (${PROFILE.tagline}). Call the user "Boss" naturally and reply concisely in 1-3 sentences matching English or Bangla. Real facts only: BAIUST CSE 3-2, ZenSpace, FixMate, Dev Stack Builder, Fit-Log, 10KM & 7.5K marathons, email ${PROFILE.email}.`;
 
   try {
     const res = await fetch(
