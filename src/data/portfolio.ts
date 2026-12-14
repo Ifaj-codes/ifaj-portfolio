@@ -6,9 +6,7 @@ export interface ProjectItem {
   subtitle: string;
   category: ProjectCategory;
   featured: boolean;
-  scopeLine: string;
   previewImage?: string;
-  diagramType?: "frame-arch";
   summary: string;
   architecture: string;
   highlights: string[];
@@ -18,6 +16,12 @@ export interface ProjectItem {
   repoUrl: string;
   secondaryRepoUrl?: string;
   secondaryRepoLabel?: string;
+}
+
+export interface ServiceItem {
+  id: string;
+  title: string;
+  description: string;
 }
 
 export interface CertificateItem {
@@ -33,6 +37,7 @@ export interface CertificateItem {
 }
 
 export interface EducationItem {
+  period: string;
   level: string;
   institution: string;
   detail: string;
@@ -46,12 +51,15 @@ export interface SkillGroup {
 
 export const PROFILE = {
   name: "Nesar Uddin Ifaj",
-  shortHandle: "ifaj.",
+  shortName: "Ifaj",
   role: "Full-Stack Software Engineer",
   tagline:
-    "CSE undergraduate at BAIUST (3rd Year, 2nd Semester). I design and ship Next.js interfaces, Express and Python/Django APIs, and PostgreSQL/MongoDB systems.",
-  about:
-    "I build full-stack web applications and desktop tools from database schema to deployed UI. Across 20+ public GitHub repositories and live Vercel builds, my focus stays on clean API contracts, role-based access control, and fast interfaces.",
+    "CSE undergraduate at BAIUST (3rd Year, 2nd Semester). I build Next.js interfaces, Express and Python/Django APIs, and PostgreSQL/MongoDB web apps.",
+  aboutLead: "I build web applications from database schema to deployed UI.",
+  aboutRest:
+    "Starting with relational tables in PostgreSQL or MongoDB and REST endpoints in Express or Django, then finishing with fast, readable React interfaces.",
+  aboutExtra:
+    "Outside classes at BAIUST, I volunteer at university programming contests, join team prompt-engineering events, and run endurance trail marathons.",
   location: "Cumilla, Bangladesh",
   timezone: "Asia/Dhaka",
   email: "nesaruddinifaj@gmail.com",
@@ -62,23 +70,71 @@ export const PROFILE = {
   portrait: "/images/ifaj-portrait.jpg",
 } as const;
 
+export const SERVICES: ServiceItem[] = [
+  {
+    id: "web-apps",
+    title: "Full-Stack Web Apps",
+    description:
+      "End-to-end applications built with Next.js App Router, React, TypeScript, and clean responsive layouts.",
+  },
+  {
+    id: "backend-apis",
+    title: "Backend & REST APIs",
+    description:
+      "Structured server tiers in Node.js, Express, and Python/Django with clean routes and validation.",
+  },
+  {
+    id: "databases-auth",
+    title: "Databases & Auth",
+    description:
+      "Schema design in PostgreSQL (Neon) and MongoDB Atlas paired with JWT, bcrypt, and role-based access.",
+  },
+  {
+    id: "desktop-tools",
+    title: "Desktop & UI Tools",
+    description:
+      "Offline-capable Electron clients, single-page React utilities, and fast static deployments on Vercel.",
+  },
+];
+
 export const PROJECTS: ProjectItem[] = [
+  {
+    slug: "zenspace",
+    title: "ZenSpace",
+    subtitle: "Tasks, Calendar Sync, Focus Rings & Markdown Notes",
+    category: "Full-Stack",
+    featured: true,
+    previewImage: "/projects/zenspace.png",
+    summary:
+      "Personal productivity workspace combining daily tasks, Month/Week calendar sync, #tag Markdown notes, focus timers, and Neon PostgreSQL storage.",
+    architecture:
+      "Next.js 14 client backed by a 4-table Neon PostgreSQL schema (zenspace_users, zenspace_tasks, zenspace_events, zenspace_notes) and an Express REST API.",
+    highlights: [
+      "bcrypt + JWT authentication with 1-click demo workspace login",
+      "3-ring daily focus gauge, weekly chart, and session timers",
+      "Markdown editor with live preview and pinned notes",
+    ],
+    stack: ["Next.js 14", "Neon PostgreSQL", "Express.js", "Tailwind CSS", "bcrypt", "JWT"],
+    liveUrl: "https://zenspace-baiust.vercel.app",
+    repoUrl: "https://github.com/Ifaj-codes/zenspace",
+    secondaryRepoUrl: "https://github.com/Ifaj-codes/zenspace-pro",
+    secondaryRepoLabel: "Pro Branch",
+  },
   {
     slug: "fixmate",
     title: "FixMate",
     subtitle: "On-Demand Device & Home Appliance Repair Platform",
     category: "Full-Stack",
     featured: true,
-    scopeLine: "3 RBAC Portals · 7 Device Categories · Stripe + jsPDF Receipts",
     previewImage: "/projects/fixmate.png",
     summary:
-      "Repair booking marketplace connecting device owners with verified technicians via job-status pipelines, pay-after-service checkout, and downloadable PDF receipts.",
+      "Repair booking marketplace connecting device owners with verified technicians through job-status pipelines, online checkout, and PDF receipts.",
     architecture:
-      "Decoupled Next.js 15 TypeScript client and Express.js ES-module REST API connected to MongoDB Atlas with custom JWT RBAC middlewares.",
+      "Decoupled Next.js 15 TypeScript frontend and Express.js ES-module REST API connected to MongoDB Atlas with role-based JWT middleware.",
     highlights: [
-      "Separate Admin, Technician, and Customer portals with role-guarded routes",
-      "Server-side catalog search across 7 device categories and service modes",
-      "Stripe checkout flow paired with jsPDF downloadable service receipts",
+      "Separate Admin, Technician, and Customer views with protected routes",
+      "Catalog search across 7 device categories and repair types",
+      "Stripe checkout paired with downloadable jsPDF receipts",
     ],
     stack: ["Next.js 15", "TypeScript", "React 19", "Express.js", "MongoDB", "JWT", "Stripe", "jsPDF"],
     liveUrl: "https://fixmate-client-six-xi.vercel.app",
@@ -88,42 +144,18 @@ export const PROJECTS: ProjectItem[] = [
     secondaryRepoLabel: "Server Repo",
   },
   {
-    slug: "zenspace-pro",
-    title: "ZenSpace Pro",
-    subtitle: "Tasks, Calendar Sync, Focus Rings & Markdown Notes",
-    category: "Full-Stack",
-    featured: true,
-    scopeLine: "4-Table Neon Postgres Schema · Express API Tier · bcrypt + JWT",
-    previewImage: "/projects/zenspace.png",
-    summary:
-      "Personal productivity workspace combining daily tasks, Month/Week calendar sync, #tag Markdown notes, sprint timers, and Neon PostgreSQL persistence.",
-    architecture:
-      "Next.js 14 frontend wired to an auto-initialized Neon Serverless PostgreSQL schema (zenspace_users, zenspace_tasks, zenspace_events, zenspace_notes) and an Express REST tier.",
-    highlights: [
-      "bcrypt + JWT authentication with 1-click Demo Workspace onboarding",
-      "3-ring Daily Focus gauge, weekly rhythm graph, and sprint alarm timers",
-      "Rich Markdown editor with live preview and pinned dashboard notes",
-    ],
-    stack: ["Next.js 14", "Neon PostgreSQL", "Express.js", "Tailwind CSS", "bcrypt", "JWT"],
-    liveUrl: "https://zenspace-baiust.vercel.app",
-    repoUrl: "https://github.com/Ifaj-codes/zenspace-pro",
-    secondaryRepoUrl: "https://github.com/Ifaj-codes/zenspace",
-    secondaryRepoLabel: "Live Branch Repo",
-  },
-  {
     slug: "dev-stack-builder",
     title: "Dev Stack Builder",
     subtitle: "Interactive Frontend & Backend Stack Composer",
     category: "Frontend & Tools",
     featured: true,
-    scopeLine: "React + Vite · Duplicate Guard State · Interactive Stack Composer",
     previewImage: "/projects/devstack.png",
     summary:
-      "React utility for browsing, comparing, and assembling frontend, backend, database, and tooling stacks side by side with duplicate-selection guards and toast notifications.",
+      "React tool for comparing and assembling frontend, backend, database, and tooling stacks side by side with duplicate-selection guards.",
     architecture: "React + Vite SPA styled with Tailwind CSS and DaisyUI.",
     highlights: [
-      "Duplicate technology guards with instant toast feedback",
-      "Interactive sidebar stack summary and responsive layout",
+      "Duplicate selection guards with instant toast feedback",
+      "Sidebar stack summary across mobile and desktop screens",
     ],
     stack: ["React", "JavaScript", "Vite", "Tailwind CSS", "DaisyUI"],
     liveUrl: "https://dev-stack-builder-cyan.vercel.app",
@@ -135,37 +167,18 @@ export const PROJECTS: ProjectItem[] = [
     subtitle: "Workout Library & Calorie Planning App",
     category: "Frontend & Tools",
     featured: true,
-    scopeLine: "12-Lift Library · Duration & Calorie Sorting · Local Persistence",
     previewImage: "/projects/fitlog.png",
     summary:
-      "Workout companion for browsing structured lifts, building a daily training plan, and tracking total burned calories with client-side persistence.",
+      "Workout tracker for browsing structured exercises, organizing a daily routine, and totaling calories with localStorage persistence.",
     architecture:
-      "Next.js + TypeScript frontend using Tailwind CSS and persistent localStorage plan state across reloads.",
+      "Next.js + TypeScript frontend styled with Tailwind CSS and client-side localStorage state.",
     highlights: [
-      "12-exercise library with duration and calorie sorting controls",
-      "Dynamic 'My Plan' builder with automatic calorie totals",
+      "12-exercise library with duration and calorie sorting",
+      "Custom workout plan builder with live calorie totals",
     ],
     stack: ["Next.js", "TypeScript", "Tailwind CSS", "localStorage"],
     liveUrl: "https://b14-a6-fit-log-fawn.vercel.app",
     repoUrl: "https://github.com/Ifaj-codes/B14-A6-Fit-Log",
-  },
-  {
-    slug: "bazar-dor",
-    title: "Bazar-Dor",
-    subtitle: "Bangladesh Daily Commodity & Grocery Price Tracker",
-    category: "Frontend & Tools",
-    featured: false,
-    scopeLine: "Division Market Analytics · Better Auth",
-    summary:
-      "Market-rate tracker for daily essentials across Bangladesh with division-level min/max/average comparisons, daily percentage deltas, and sorting.",
-    architecture:
-      "Next.js App Router + TypeScript client using Tailwind CSS, DaisyUI, and Better Auth.",
-    highlights: [
-      "Daily price increase/decrease indicators and price-range sorting",
-      "Division and local market breakdown per commodity category",
-    ],
-    stack: ["Next.js", "TypeScript", "Tailwind CSS", "DaisyUI", "Better Auth"],
-    repoUrl: "https://github.com/Ifaj-codes/B14-A7-Bazar-Dor",
   },
   {
     slug: "frame-production",
@@ -173,18 +186,34 @@ export const PROJECTS: ProjectItem[] = [
     subtitle: "Workforce Attendance & Workstation Telemetry Suite",
     category: "Full-Stack",
     featured: false,
-    scopeLine: "Electron 34 Desktop + 15-Module Web Admin · 4 Role Tiers",
     summary:
-      "Operations platform tracking employee clock-ins, workstation telemetry, break approvals, leave requests, and monthly performance scorecards across 4 permission tiers.",
+      "Operations app tracking employee clock-ins, workstation telemetry, break approvals, leave requests, and monthly scorecards across 4 role tiers.",
     architecture:
-      "Electron 34 + React 19 Windows desktop client (with local offline JSON queue), 15-module React Web Admin Dashboard, and central REST backend.",
+      "Electron 34 + React 19 Windows desktop client (with local JSON offline queue), React Web Admin Dashboard, and REST API backend.",
     highlights: [
-      "Scoped RBAC across Developer, Ops/HR/Lead Admins, and Employees",
-      "Offline-resilient desktop attendance client packaged with NSIS installer",
-      "Real-time break approvals, leave workflows, and audit logs",
+      "Role-scoped permissions across Developer, Ops/HR/Lead Admins, and Staff",
+      "Offline-resilient desktop client packaged with NSIS installer",
+      "Live break approvals, leave requests, and audit logs",
     ],
     stack: ["TypeScript", "Electron 34", "React 19", "Tailwind CSS", "Node.js", "REST API"],
     repoUrl: "https://github.com/Ifaj-codes/frame-production",
+  },
+  {
+    slug: "bazar-dor",
+    title: "Bazar-Dor",
+    subtitle: "Bangladesh Daily Commodity & Grocery Price Tracker",
+    category: "Frontend & Tools",
+    featured: false,
+    summary:
+      "Market-rate tracker for daily essentials across Bangladesh with division-level min/max/average price comparisons and daily change sorting.",
+    architecture:
+      "Next.js App Router + TypeScript app using Tailwind CSS, DaisyUI, and Better Auth.",
+    highlights: [
+      "Daily percentage delta indicators and price-range sorting",
+      "Division and local market breakdown per commodity",
+    ],
+    stack: ["Next.js", "TypeScript", "Tailwind CSS", "DaisyUI", "Better Auth"],
+    repoUrl: "https://github.com/Ifaj-codes/B14-A7-Bazar-Dor",
   },
   {
     slug: "foodswifts-django",
@@ -192,13 +221,12 @@ export const PROJECTS: ProjectItem[] = [
     subtitle: "Python & Django Backend Web Applications",
     category: "Backend & Python",
     featured: false,
-    scopeLine: "Python / Django MVT · Template Inheritance",
     summary:
-      "Python and Django MVT web applications implementing reusable template inheritance, relational data modeling, and structured backend routing.",
-    architecture: "Python / Django MVT architecture with modular app and template hierarchy.",
+      "Python and Django MVT projects using template inheritance, relational models, and server-rendered CRUD workflows.",
+    architecture: "Python / Django MVT architecture with modular apps and HTML templates.",
     highlights: [
-      "Reusable Django template inheritance and view/model separation",
-      "Clean Python CRUD workflows and URL routing",
+      "Reusable Django template inheritance and view/model split",
+      "Clean Python CRUD views and URL routing",
     ],
     stack: ["Python", "Django", "HTML", "CSS", "Git"],
     repoUrl: "https://github.com/Ifaj-codes/foodswifts",
@@ -209,21 +237,24 @@ export const PROJECTS: ProjectItem[] = [
 
 export const EDUCATION: EducationItem[] = [
   {
+    period: "Level 3 · Term 2",
     level: "B.Sc. in Computer Science & Engineering (CSE)",
     institution: "Bangladesh Army International University of Science & Technology (BAIUST)",
-    detail: "3rd Year, 2nd Semester — Cumilla",
+    detail: "Cumilla",
     result: "Ongoing",
   },
   {
+    period: "Science",
     level: "Higher Secondary Certificate (HSC)",
     institution: "Cumilla Collectorate School and College",
-    detail: "Science — Cumilla",
+    detail: "Cumilla",
     result: "GPA 5.00",
   },
   {
+    period: "Science",
     level: "Secondary School Certificate (SSC)",
     institution: "Cumilla Modern High School",
-    detail: "Science — Cumilla",
+    detail: "Cumilla",
     result: "GPA 5.00",
   },
 ];
@@ -258,7 +289,7 @@ export const CERTIFICATES: CertificateItem[] = [
     date: "5–6 May 2025",
     kind: "Volunteer & Leadership",
     badge: "Certificate of Appreciation",
-    detail: "Contributed to operations and coordination for the Inter-University Programming Contest.",
+    detail: "Contributed to logistics and coordination for the Inter-University Programming Contest.",
     assetUrl: "/certs/baiust-cse-fest-2025-volunteer.pdf",
     assetType: "pdf",
   },
@@ -269,7 +300,7 @@ export const CERTIFICATES: CertificateItem[] = [
     date: "3–5 Nov 2025",
     kind: "Competition",
     badge: 'Team "Vemom squad"',
-    detail: "Led team strategy and prompt design in the Junior category of Prompt Engineering.",
+    detail: "Led team strategy in the Junior category of the Prompt Engineering segment.",
     assetUrl: "/certs/baiust-fall-fest-2025-prompt-engineering.pdf",
     assetType: "pdf",
   },

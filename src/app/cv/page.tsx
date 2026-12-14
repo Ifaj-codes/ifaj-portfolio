@@ -6,7 +6,7 @@ import { PrintCvButton } from "@/components/PrintCvButton";
 
 export const metadata: Metadata = {
   title: `${PROFILE.name} — Curriculum Vitae`,
-  description: `ATS-ready resume for ${PROFILE.name}, ${PROFILE.role}.`,
+  description: `Printable resume for ${PROFILE.name}, ${PROFILE.role}.`,
 };
 
 export default function CvPage() {
@@ -15,8 +15,8 @@ export default function CvPage() {
       <div className="no-print mx-auto mb-6 flex max-w-4xl items-center justify-between gap-3">
         <Link
           href="/"
-          className="inline-flex min-h-11 items-center gap-2 rounded-xl border px-4 text-sm font-medium hover:bg-[var(--bg-subtle)]"
-          style={{ borderColor: "var(--border)" }}
+          className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors hover:opacity-80"
+          style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
         >
           <ArrowLeft className="h-4 w-4" /> Back to Portfolio
         </Link>
@@ -25,14 +25,14 @@ export default function CvPage() {
 
       <main
         className="mx-auto max-w-4xl rounded-2xl border p-8 sm:p-10 print:border-0 print:p-0"
-        style={{ backgroundColor: "var(--bg-elevated)", borderColor: "var(--border)" }}
+        style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
       >
         <header className="border-b pb-5" style={{ borderColor: "var(--border)" }}>
           <h1 className="text-3xl font-bold tracking-tight">{PROFILE.name}</h1>
           <p className="mt-1 text-base font-medium" style={{ color: "var(--accent)" }}>
             {PROFILE.role}
           </p>
-          <p className="mt-2 font-mono text-xs leading-relaxed" style={{ color: "var(--fg-muted)" }}>
+          <p className="mt-2 font-mono text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
             {PROFILE.location} · {PROFILE.email} · {PROFILE.phones[0]} · github.com/Ifaj-codes · linkedin.com/in/nesar-uddin-ifaj-0a8567446
           </p>
         </header>
@@ -41,8 +41,8 @@ export default function CvPage() {
           <h2 className="font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
             Summary
           </h2>
-          <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--fg-muted)" }}>
-            {PROFILE.about}
+          <p className="mt-2 text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+            {PROFILE.aboutLead} {PROFILE.aboutRest}
           </p>
         </section>
 
@@ -54,7 +54,7 @@ export default function CvPage() {
             {SKILL_GROUPS.map((g) => (
               <p key={g.category}>
                 <strong>{g.category}:</strong>{" "}
-                <span style={{ color: "var(--fg-muted)" }}>{g.items.join(", ")}</span>
+                <span style={{ color: "var(--muted)" }}>{g.items.join(", ")}</span>
               </p>
             ))}
           </div>
@@ -71,14 +71,14 @@ export default function CvPage() {
                   <h3 className="text-sm font-semibold">
                     {p.title} — <span className="font-normal">{p.subtitle}</span>
                   </h3>
-                  <span className="font-mono text-xs" style={{ color: "var(--fg-muted)" }}>
+                  <span className="font-mono text-xs" style={{ color: "var(--muted)" }}>
                     {p.stack.slice(0, 5).join(" · ")}
                   </span>
                 </div>
-                <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--fg-muted)" }}>
+                <p className="mt-1 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
                   {p.summary}
                 </p>
-                <p className="mt-0.5 font-mono text-[11px]" style={{ color: "var(--fg-muted)" }}>
+                <p className="mt-0.5 font-mono text-[11px]" style={{ color: "var(--muted)" }}>
                   {p.liveUrl ? `Live: ${p.liveUrl} | ` : ""}Repo: {p.repoUrl}
                 </p>
               </div>
@@ -96,7 +96,7 @@ export default function CvPage() {
                 <span>
                   <strong>{edu.level}</strong> — {edu.institution}
                 </span>
-                <span className="font-mono text-xs" style={{ color: "var(--fg-muted)" }}>
+                <span className="font-mono text-xs" style={{ color: "var(--muted)" }}>
                   {edu.result}
                 </span>
               </div>
@@ -108,10 +108,10 @@ export default function CvPage() {
           <h2 className="font-mono text-xs font-semibold uppercase tracking-wider" style={{ color: "var(--accent)" }}>
             Certifications &amp; Activities
           </h2>
-          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm" style={{ color: "var(--fg-muted)" }}>
+          <ul className="mt-2 list-disc space-y-1 pl-5 text-sm" style={{ color: "var(--muted)" }}>
             {CERTIFICATES.map((c) => (
               <li key={c.id}>
-                <strong style={{ color: "var(--fg)" }}>{c.title}</strong> ({c.issuer}, {c.date}) — {c.badge}
+                <strong style={{ color: "var(--ink)" }}>{c.title}</strong> ({c.issuer}, {c.date}) — {c.badge}
               </li>
             ))}
           </ul>
