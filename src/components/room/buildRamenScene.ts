@@ -17,8 +17,8 @@ export const STATION_PRESETS: Record<StationId, StationPreset> = {
   overview: {
     id: "overview",
     label: "Overview",
-    cameraPos: [5.05, 3.18, 6.08],
-    lookAt: [-0.08, 1.56, -0.15],
+    cameraPos: [5.65, 3.62, 6.85],
+    lookAt: [-0.08, 1.88, -0.2],
   },
   ramenChat: {
     id: "ramenChat",
