@@ -4,6 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer.js";
+import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
+import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
+import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
 import { FileText, LayoutList, MessageCircle, Moon, RotateCcw, Sun } from "lucide-react";
 import {
   buildRamenScene,
@@ -24,6 +28,7 @@ interface StudioCanvasProps {
 export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
   const containerRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<RamenSceneHandle | null>(null);
+  const bloomRef = useRef<UnrealBloomPass | null>(null);
   const tweenRef = useRef<{
     active: boolean;
     startPos: THREE.Vector3;
@@ -63,11 +68,12 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     if (mode?.chatSpeaker) {
       setOsOpen(false);
       setSpeaker(mode.chatSpeaker);
-      setTimeout(() => setChatOpen(true), 350);
+      setTimeout(() => setChatOpen(true), 320);
     } else if (mode?.osTab) {
       setChatOpen(false);
+      handleRef.current?.setTalkingSpeaker(null);
       setOsTab(mode.osTab);
-      setTimeout(() => setOsOpen(true), 380);
+      setTimeout(() => setOsOpen(true), 360);
     }
   };
 
@@ -83,34 +89,40 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       return;
     }
 
+    const width = container.clientWidth;
+    const height = Math.max(container.clientHeight, 1);
+
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
-    renderer.setSize(container.clientWidth, container.clientHeight);
+    renderer.setSize(width, height);
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = 1.08;
+    renderer.toneMappingExposure = 1.05;
     container.appendChild(renderer.domElement);
 
-    const camera = new THREE.PerspectiveCamera(
-      44,
-      container.clientWidth / Math.max(container.clientHeight, 1),
-      0.1,
-      60,
-    );
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 60);
     camera.position.set(...STATION_PRESETS.overview.cameraPos);
     cameraRef.current = camera;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
-    controls.dampingFactor = 0.06;
+    controls.dampingFactor = 0.055;
     controls.target.set(...STATION_PRESETS.overview.lookAt);
-    controls.minDistance = 1.4;
+    controls.minDistance = 1.6;
     controls.maxDistance = 11.5;
     controls.maxPolarAngle = Math.PI / 2 - 0.04;
     controlsRef.current = controls;
 
     const ramenShop = buildRamenScene();
     handleRef.current = ramenShop;
+
+    // Post-processing pipeline for realistic neon bloom + filmic output
+    const composer = new EffectComposer(renderer);
+    composer.addPass(new RenderPass(ramenShop.scene, camera));
+    const bloomPass = new UnrealBloomPass(new THREE.Vector2(width, height), 0.42, 0.52, 0.8);
+    bloomRef.current = bloomPass;
+    composer.addPass(bloomPass);
+    composer.addPass(new OutputPass());
 
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
@@ -164,6 +176,8 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      composer.setSize(w, h);
+      bloomPass.setSize(w, h);
     };
     window.addEventListener("resize", onResize);
 
@@ -185,7 +199,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
 
       controls.update();
       ramenShop.update(elapsed, delta);
-      renderer.render(ramenShop.scene, camera);
+      composer.render();
       raf = requestAnimationFrame(animate);
     };
     raf = requestAnimationFrame(animate);
@@ -198,6 +212,8 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
       controls.dispose();
       ramenShop.dispose();
+      bloomPass.dispose();
+      composer.dispose();
       renderer.dispose();
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
@@ -207,6 +223,9 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
 
   useEffect(() => {
     handleRef.current?.setTheme(roomTheme);
+    if (bloomRef.current) {
+      bloomRef.current.strength = roomTheme === "night" ? 0.42 : 0.08;
+    }
   }, [roomTheme]);
 
   if (webglUnsupported) {
@@ -225,36 +244,46 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     );
   }
 
+  const isNight = roomTheme === "night";
+  const glassStyle = isNight
+    ? { backgroundColor: "rgba(9, 11, 18, 0.72)", borderColor: "rgba(255, 255, 255, 0.14)", color: "#f8fafc" }
+    : { backgroundColor: "rgba(255, 253, 249, 0.85)", borderColor: "var(--border)", color: "var(--ink)" };
+  const subTextColor = isNight ? "rgba(203, 213, 225, 0.72)" : "var(--muted)";
+
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Minimal Top Bar */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 p-3 sm:p-5">
+      {/* Minimalist Smoked-Glass Top HUD */}
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-5">
         <div
-          className="pointer-events-auto flex items-center gap-2.5 rounded-xl border px-3 py-2 shadow-sm backdrop-blur-md"
-          style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+          className="pointer-events-auto flex items-center gap-2.5 rounded-full border py-1.5 pr-3.5 pl-1.5 backdrop-blur-md"
+          style={glassStyle}
         >
           <span
-            className="grid h-8 w-8 place-items-center rounded-md border font-mono text-xs font-semibold"
-            style={{ backgroundColor: "var(--surface)", borderColor: "var(--border-strong)" }}
+            className="grid h-7 w-7 place-items-center rounded-full border font-mono text-[11px] font-semibold"
+            style={{
+              backgroundColor: isNight ? "rgba(56, 189, 248, 0.14)" : "var(--surface)",
+              borderColor: isNight ? "rgba(56, 189, 248, 0.35)" : "var(--border-strong)",
+              color: isNight ? "#38bdf8" : "var(--ink)",
+            }}
           >
             NI
           </span>
-          <div>
-            <p className="text-xs font-semibold leading-tight sm:text-sm">{PROFILE.name}</p>
-            <p className="font-mono text-[10.5px]" style={{ color: "var(--muted)" }}>
-              Ifaj&apos;s Ramen · BAIUST CSE
-            </p>
+          <div className="flex items-baseline gap-2">
+            <p className="text-xs font-semibold tracking-tight">{PROFILE.name}</p>
+            <span className="hidden font-mono text-[10.5px] sm:inline" style={{ color: subTextColor }}>
+              · Ifaj&apos;s Ramen
+            </span>
           </div>
         </div>
 
-        <div className="pointer-events-auto flex flex-wrap items-center gap-2">
+        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
           <button
             type="button"
             onClick={() => focusStation("ramenChat", { chatSpeaker: speaker })}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl px-3.5 text-xs font-medium shadow-sm hover:opacity-90"
-            style={{ backgroundColor: "var(--accent)", color: "#ffffff" }}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-white shadow-sm hover:opacity-90"
+            style={{ backgroundColor: "#e11d48" }}
           >
             <MessageCircle className="h-3.5 w-3.5" /> Jarvis &amp; Friday
           </button>
@@ -262,16 +291,16 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
           <button
             type="button"
             onClick={onSwitch2D}
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium shadow-sm hover:opacity-85"
-            style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-md hover:opacity-85"
+            style={glassStyle}
           >
-            <LayoutList className="h-3.5 w-3.5" /> Classic 2D
+            <LayoutList className="h-3.5 w-3.5" /> 2D
           </button>
 
           <Link
             href="/cv"
-            className="inline-flex min-h-10 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium shadow-sm hover:opacity-85"
-            style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-md hover:opacity-85"
+            style={glassStyle}
           >
             <FileText className="h-3.5 w-3.5" /> CV
           </Link>
@@ -280,72 +309,74 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
             type="button"
             onClick={() => setRoomTheme((t) => (t === "night" ? "day" : "night"))}
             aria-label="Toggle 3D lighting mode"
-            className="inline-flex min-h-10 min-w-10 items-center justify-center rounded-xl border shadow-sm hover:opacity-85"
-            style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border backdrop-blur-md hover:opacity-85"
+            style={glassStyle}
           >
-            {roomTheme === "night" ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+            {isNight ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           </button>
         </div>
       </header>
 
-      {/* Bottom Camera Preset Navigation Dock */}
-      <nav
-        aria-label="3D ramen shop navigation"
-        className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3"
-      >
-        <div
-          className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border p-1.5 shadow-lg backdrop-blur-md"
-          style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+      {/* Bottom Camera Preset Navigation Dock (Auto-hides while overlay is open) */}
+      {!chatOpen && !osOpen && (
+        <nav
+          aria-label="3D ramen shop navigation"
+          className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3"
         >
-          {(
-            [
-              { id: "overview", label: "Overview" },
-              { id: "ramenChat", label: "Jarvis & Friday", chatSpeaker: speaker },
-              { id: "projects", label: "Projects", osTab: "projects" as OsTab },
-              { id: "about", label: "About", osTab: "about" as OsTab },
-              { id: "credentials", label: "Certificates", osTab: "credentials" as OsTab },
-              { id: "contact", label: "Contact", osTab: "contact" as OsTab },
-            ] as const
-          ).map((btn) => {
-            const active = activeStation === btn.id;
-            return (
-              <button
-                key={btn.id}
-                type="button"
-                onClick={() =>
-                  focusStation(
-                    btn.id,
-                    "chatSpeaker" in btn
-                      ? { chatSpeaker: btn.chatSpeaker }
-                      : "osTab" in btn
-                        ? { osTab: btn.osTab }
-                        : undefined,
-                  )
-                }
-                className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 font-mono text-[11.5px] font-medium transition-colors"
-                style={{
-                  backgroundColor: active ? "var(--ink)" : "transparent",
-                  color: active ? "var(--bg)" : "var(--muted)",
-                }}
-              >
-                {btn.id === "overview" && <RotateCcw className="h-3 w-3" />}
-                {btn.label}
-              </button>
-            );
-          })}
-        </div>
-      </nav>
+          <div
+            className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border p-1 shadow-lg backdrop-blur-md"
+            style={glassStyle}
+          >
+            {(
+              [
+                { id: "overview", label: "Overview" },
+                { id: "ramenChat", label: "Jarvis & Friday", chatSpeaker: speaker },
+                { id: "projects", label: "Projects", osTab: "projects" as OsTab },
+                { id: "about", label: "About", osTab: "about" as OsTab },
+                { id: "credentials", label: "Certificates", osTab: "credentials" as OsTab },
+                { id: "contact", label: "Contact", osTab: "contact" as OsTab },
+              ] as const
+            ).map((btn) => {
+              const active = activeStation === btn.id;
+              return (
+                <button
+                  key={btn.id}
+                  type="button"
+                  onClick={() =>
+                    focusStation(
+                      btn.id,
+                      "chatSpeaker" in btn
+                        ? { chatSpeaker: btn.chatSpeaker }
+                        : "osTab" in btn
+                          ? { osTab: btn.osTab }
+                          : undefined,
+                    )
+                  }
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-medium transition-colors"
+                  style={{
+                    backgroundColor: active ? (isNight ? "#f8fafc" : "var(--ink)") : "transparent",
+                    color: active ? (isNight ? "#090b12" : "var(--bg)") : subTextColor,
+                  }}
+                >
+                  {btn.id === "overview" && <RotateCcw className="h-3 w-3" />}
+                  {btn.label}
+                </button>
+              );
+            })}
+          </div>
+        </nav>
+      )}
 
       {/* Hover Tooltip */}
       {hoverLabel && !osOpen && !chatOpen && (
         <div
-          className="pointer-events-none fixed z-40 rounded-lg border px-2.5 py-1 font-mono text-xs font-medium shadow-md"
+          className="pointer-events-none fixed z-40 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium shadow-md backdrop-blur-md"
           style={{
             left: hoverLabel.x + 14,
             top: hoverLabel.y - 28,
-            backgroundColor: "var(--ink)",
-            color: "var(--bg)",
-            borderColor: "var(--border)",
+            backgroundColor: "rgba(9, 11, 18, 0.88)",
+            color: "#f8fafc",
+            borderColor: "rgba(56, 189, 248, 0.45)",
           }}
         >
           {hoverLabel.text}
@@ -360,6 +391,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         onTalkingChange={(who) => handleRef.current?.setTalkingSpeaker(who)}
         onClose={() => {
           setChatOpen(false);
+          handleRef.current?.setTalkingSpeaker(null);
           focusStation("overview");
         }}
       />

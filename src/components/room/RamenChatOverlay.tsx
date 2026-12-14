@@ -228,25 +228,29 @@ export function RamenChatOverlay({
   if (!open) return null;
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 bottom-16 z-40 flex justify-center px-3 sm:inset-x-auto sm:right-5 sm:bottom-20 sm:justify-end">
+    <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:justify-end">
       <div
-        className="pointer-events-auto flex max-h-[68vh] w-full max-w-md flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-md"
-        style={{ backgroundColor: "var(--card)", borderColor: "var(--border-strong)", color: "var(--ink)" }}
+        className="pointer-events-auto flex max-h-[58vh] w-full max-w-sm flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl sm:max-h-[68vh]"
+        style={{
+          backgroundColor: "rgba(9, 12, 20, 0.88)",
+          borderColor: speaker === "jarvis" ? "rgba(56, 189, 248, 0.35)" : "rgba(244, 114, 182, 0.35)",
+          color: "#f8fafc",
+        }}
         role="dialog"
         aria-label="Chat with Jarvis and Friday"
       >
         {/* Header with Anime Boy & Girl Selector */}
         <div
           className="flex shrink-0 items-center justify-between gap-2 border-b px-3.5 py-2.5"
-          style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
+          style={{ backgroundColor: "rgba(255, 255, 255, 0.04)", borderColor: "rgba(255, 255, 255, 0.1)" }}
         >
           <div className="flex items-center gap-2.5">
             <AnimeAvatar who={speaker} talking={talkingWho === speaker} />
             <div>
-              <p className="text-xs font-semibold leading-tight">
+              <p className="text-xs font-semibold leading-tight text-slate-50">
                 {speaker === "jarvis" ? "Jarvis (Anime Boy)" : "Friday (Anime Girl)"}
               </p>
-              <p className="font-mono text-[10.5px]" style={{ color: "var(--muted)" }}>
+              <p className="font-mono text-[10.5px] text-slate-400">
                 {talkingWho ? `${talkingWho.toUpperCase()} speaking...` : "Eating ramen at counter"}
               </p>
             </div>
@@ -255,7 +259,7 @@ export function RamenChatOverlay({
           <div className="flex items-center gap-1.5">
             <div
               className="inline-flex rounded-lg border p-0.5 font-mono text-[10.5px]"
-              style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}
+              style={{ backgroundColor: "rgba(0, 0, 0, 0.35)", borderColor: "rgba(255, 255, 255, 0.12)" }}
             >
               {(["jarvis", "friday"] as const).map((w) => (
                 <button
@@ -267,8 +271,8 @@ export function RamenChatOverlay({
                   }}
                   className="rounded-md px-2 py-1 font-medium capitalize transition-colors"
                   style={{
-                    backgroundColor: speaker === w ? (w === "jarvis" ? "#1d4ed8" : "#e11d48") : "transparent",
-                    color: speaker === w ? "#ffffff" : "var(--muted)",
+                    backgroundColor: speaker === w ? (w === "jarvis" ? "#0284c7" : "#e11d48") : "transparent",
+                    color: speaker === w ? "#ffffff" : "#94a3b8",
                   }}
                 >
                   {w}
@@ -283,8 +287,8 @@ export function RamenChatOverlay({
                 setMuted((m) => !m);
               }}
               aria-label={muted ? "Unmute voice" : "Mute voice"}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border"
-              style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border text-slate-200 hover:bg-white/10"
+              style={{ backgroundColor: "rgba(0, 0, 0, 0.3)", borderColor: "rgba(255, 255, 255, 0.12)" }}
             >
               {muted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
             </button>
@@ -293,8 +297,8 @@ export function RamenChatOverlay({
               type="button"
               onClick={handleClose}
               aria-label="Back to 3D shop"
-              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border"
-              style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}
+              className="inline-flex h-8 w-8 items-center justify-center rounded-lg border text-slate-200 hover:bg-white/10"
+              style={{ backgroundColor: "rgba(0, 0, 0, 0.3)", borderColor: "rgba(255, 255, 255, 0.12)" }}
             >
               <X className="h-3.5 w-3.5" />
             </button>
@@ -310,9 +314,9 @@ export function RamenChatOverlay({
                 <div
                   className="max-w-[85%] rounded-xl border px-3 py-2 leading-relaxed"
                   style={{
-                    backgroundColor: isUser ? "var(--ink)" : "var(--surface)",
-                    color: isUser ? "var(--bg)" : "var(--ink)",
-                    borderColor: "var(--border)",
+                    backgroundColor: isUser ? "#e11d48" : "rgba(255, 255, 255, 0.06)",
+                    color: "#f8fafc",
+                    borderColor: isUser ? "rgba(244, 63, 94, 0.5)" : "rgba(255, 255, 255, 0.1)",
                   }}
                 >
                   {!isUser && (
@@ -337,15 +341,18 @@ export function RamenChatOverlay({
         </div>
 
         {/* Quick Prompts + Input */}
-        <div className="shrink-0 border-t p-2.5" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+        <div
+          className="shrink-0 border-t p-2.5"
+          style={{ backgroundColor: "rgba(255, 255, 255, 0.03)", borderColor: "rgba(255, 255, 255, 0.1)" }}
+        >
           <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
             {PROMPTS.map((q) => (
               <button
                 key={q}
                 type="button"
                 onClick={() => void sendMessage(q)}
-                className="shrink-0 rounded-full border px-2.5 py-1 font-mono text-[10px] hover:opacity-85"
-                style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+                className="shrink-0 rounded-full border px-2.5 py-1 font-mono text-[10px] text-slate-200 hover:bg-white/10"
+                style={{ backgroundColor: "rgba(255, 255, 255, 0.06)", borderColor: "rgba(255, 255, 255, 0.14)" }}
               >
                 {q}
               </button>
@@ -363,8 +370,8 @@ export function RamenChatOverlay({
               type="button"
               onClick={handleClose}
               title="Return to 3D Overview"
-              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px]"
-              style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+              className="inline-flex h-9 shrink-0 items-center gap-1 rounded-lg border px-2 text-[11px] text-slate-200 hover:bg-white/10"
+              style={{ backgroundColor: "rgba(255, 255, 255, 0.06)", borderColor: "rgba(255, 255, 255, 0.14)" }}
             >
               <ArrowLeft className="h-3.5 w-3.5" /> 3D
             </button>
@@ -373,15 +380,15 @@ export function RamenChatOverlay({
               value={input}
               onChange={(e) => setInput(e.target.value)}
               placeholder={`Ask ${speaker === "jarvis" ? "Jarvis" : "Friday"} anything...`}
-              className="h-9 min-w-0 flex-1 rounded-lg border px-3 text-xs outline-none"
-              style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+              className="h-9 min-w-0 flex-1 rounded-lg border px-3 text-xs text-slate-100 placeholder-slate-400 outline-none"
+              style={{ backgroundColor: "rgba(0, 0, 0, 0.35)", borderColor: "rgba(255, 255, 255, 0.14)" }}
             />
             <button
               type="submit"
               disabled={busy || !input.trim()}
               aria-label="Send message"
               className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg disabled:opacity-50"
-              style={{ backgroundColor: "var(--accent)", color: "#ffffff" }}
+              style={{ backgroundColor: speaker === "jarvis" ? "#0284c7" : "#e11d48", color: "#ffffff" }}
             >
               <Send className="h-3.5 w-3.5" />
             </button>
