@@ -230,7 +230,7 @@ export function RamenChatOverlay({
   return (
     <div className="pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3 sm:inset-x-auto sm:right-5 sm:bottom-5 sm:justify-end">
       <div
-        className="pointer-events-auto flex max-h-[58vh] w-full max-w-sm flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl sm:max-h-[68vh]"
+        className="pointer-events-auto flex max-h-[48vh] w-full max-w-sm flex-col overflow-hidden rounded-2xl border shadow-2xl backdrop-blur-xl sm:max-h-[68vh]"
         style={{
           backgroundColor: "rgba(9, 12, 20, 0.88)",
           borderColor: speaker === "jarvis" ? "rgba(56, 189, 248, 0.35)" : "rgba(244, 114, 182, 0.35)",
@@ -306,7 +306,10 @@ export function RamenChatOverlay({
         </div>
 
         {/* Messages */}
-        <div ref={scrollRef} className="flex-1 space-y-2.5 overflow-y-auto p-3.5 text-xs">
+        <div
+          ref={scrollRef}
+          className="flex-1 space-y-2.5 overflow-y-auto p-3.5 text-xs [scrollbar-width:thin] [scrollbar-color:rgba(255,255,255,0.22)_transparent]"
+        >
           {turns.map((t) => {
             const isUser = t.role === "user";
             return (
@@ -345,7 +348,7 @@ export function RamenChatOverlay({
           className="shrink-0 border-t p-2.5"
           style={{ backgroundColor: "rgba(255, 255, 255, 0.03)", borderColor: "rgba(255, 255, 255, 0.1)" }}
         >
-          <div className="mb-2 flex gap-1.5 overflow-x-auto pb-1">
+          <div className="mb-2 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {PROMPTS.map((q) => (
               <button
                 key={q}
