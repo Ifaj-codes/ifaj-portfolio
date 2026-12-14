@@ -239,7 +239,7 @@ export function RamenChatOverlay({
         role="dialog"
         aria-label="Chat with Jarvis and Friday"
       >
-        {/* Header with Anime Boy & Girl Selector */}
+        {/* Header */}
         <div
           className="flex shrink-0 items-center justify-between gap-2 border-b px-3.5 py-2.5"
           style={{ backgroundColor: "rgba(255, 255, 255, 0.04)", borderColor: "rgba(255, 255, 255, 0.1)" }}
@@ -248,7 +248,7 @@ export function RamenChatOverlay({
             <AnimeAvatar who={speaker} talking={talkingWho === speaker} />
             <div>
               <p className="text-xs font-semibold leading-tight text-slate-50">
-                {speaker === "jarvis" ? "Jarvis (Anime Boy)" : "Friday (Anime Girl)"}
+                {speaker === "jarvis" ? "Jarvis · Counter" : "Friday · Counter"}
               </p>
               <p className="font-mono text-[10.5px] text-slate-400">
                 {talkingWho ? `${talkingWho.toUpperCase()} speaking...` : "Eating ramen at counter"}

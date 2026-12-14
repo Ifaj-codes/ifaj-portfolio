@@ -7,8 +7,8 @@ Interactive 3D developer showcase built with Next.js App Router, Three.js, TypeS
 
 ## Highlights
 
-- **3D Night Ramen Shop (`Three.js`):** Orbit and zoom around `IFAJ'S RAMEN` with neon signs, rotating wireframe hologram, noren curtains, glowing paper lanterns, Projects Vending Machine, wall certificates, clickable lamppost signpost, and Night/Day lighting modes.
-- **Animated Anime Diners — Jarvis & Friday:** Click the anime boy (**Jarvis**) or anime girl (**Friday**) eating steaming ramen at the counter to zoom in, chat in English or Bangla, solve quick math, and hear synchronized speech playback (`/api/chat` + `/api/voice`).
+- **3D Night & Morning Ramen Shop (`Three.js`):** Orbit and zoom around `IFAJ'S RAMEN` with `UnrealBloomPass` lighting, planar wet-street reflections, starry sky with spiral galaxies & moving Starlink satellites at night, a winter morning bird that flies and perches on the rooftop sign in Day mode, 3D beverage vending machine, wall certificates, and clickable lamppost signage.
+- **Interactive Diners — Jarvis & Friday:** Click **Jarvis** or **Friday** eating steaming ramen at the counter to zoom in, chat in English or Bangla, solve quick math, and hear synchronized speech playback (`/api/chat` + `/api/voice`).
 - **IfajOS Monitor Overlay:** Click the counter monitor, Projects Vending Machine, or signpost hotspots to inspect **ZenSpace**, **FixMate**, **Dev Stack Builder**, **Fit-Log**, **Frame Production**, **Bazar-Dor**, and **FoodSwifts**, or review credentials and certificates.
 - **Classic 2D Editorial View & `/cv`:** Toggle seamlessly to a Warm Paper editorial view with interactive cursor dot-field, magnetic buttons, expandable education accordion, and a single-page print-ready resume.
 
@@ -26,10 +26,12 @@ src/
 │   └── page.tsx                # PortfolioWorkspace entry
 ├── components/
 │   ├── room/
-│   │   ├── buildRamenScene.ts    # Procedural Three.js ramen shop, signage & anime diners
-│   │   ├── RamenChatOverlay.tsx  # Animated portrait chat & voice panel for Jarvis & Friday
+│   │   ├── buildRamenScene.ts    # Ramen shop architecture, signage & vending showcase
+│   │   ├── ramenDiners.ts        # Articulated Jarvis & Friday diners, bowls & steam
+│   │   ├── skyLayer.ts           # Night stars, spiral galaxies, Starlink & winter bird
+│   │   ├── RamenChatOverlay.tsx  # Portrait chat & voice panel for Jarvis & Friday
 │   │   ├── IfajOsOverlay.tsx     # Interactive monitor showcase window
-│   │   └── StudioCanvas.tsx      # WebGL renderer, OrbitControls & camera tweening
+│   │   └── StudioCanvas.tsx      # EffectComposer bloom, OrbitControls & camera tweening
 │   ├── PortfolioWorkspace.tsx    # 3D Ramen Shop / Classic 2D switcher
 │   ├── InteractiveGrid.tsx       # Cursor-reactive canvas dot grid
 │   ├── Magnetic.tsx              # Cursor-pull button wrapper
