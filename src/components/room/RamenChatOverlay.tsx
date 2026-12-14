@@ -10,6 +10,87 @@ function nextTurnId(prefix: string): string {
   return `${prefix}-${turnSeq}`;
 }
 
+let voiceAudioCtx: AudioContext | null = null;
+function getVoiceAudioContext(): AudioContext | null {
+  if (typeof window === "undefined") return null;
+  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!Ctx) return null;
+  if (!voiceAudioCtx) voiceAudioCtx = new Ctx();
+  if (voiceAudioCtx.state === "suspended") {
+    void voiceAudioCtx.resume().catch(() => undefined);
+  }
+  return voiceAudioCtx;
+}
+
+function playStarkHudChime(who: AnimeCharacter): void {
+  const ctx = getVoiceAudioContext();
+  if (!ctx) return;
+  const now = ctx.currentTime;
+  const tones = who === "jarvis" ? [740, 1108] : [880, 1318];
+  tones.forEach((freq, idx) => {
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(freq, now + idx * 0.055);
+    gain.gain.setValueAtTime(0.0001, now + idx * 0.055);
+    gain.gain.linearRampToValueAtTime(0.028, now + idx * 0.055 + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.055 + 0.14);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now + idx * 0.055);
+    osc.stop(now + idx * 0.055 + 0.16);
+  });
+}
+
+function connectStarkVoiceAcoustic(audio: HTMLAudioElement): void {
+  const ctx = getVoiceAudioContext();
+  if (!ctx) return;
+  try {
+    const src = ctx.createMediaElementSource(audio);
+
+    // Rich chest warmth + clear Iron Man AI helmet vocal presence
+    const lowWarm = ctx.createBiquadFilter();
+    lowWarm.type = "lowshelf";
+    lowWarm.frequency.value = 185;
+    lowWarm.gain.value = 3.0;
+
+    const presence = ctx.createBiquadFilter();
+    presence.type = "peaking";
+    presence.frequency.value = 2650;
+    presence.Q.value = 1.1;
+    presence.gain.value = 3.2;
+
+    const dry = ctx.createGain();
+    dry.gain.value = 1.0;
+
+    // Subtle crisp lab/helmet micro-reflection chamber
+    const delayA = ctx.createDelay(0.1);
+    delayA.delayTime.value = 0.017;
+    const delayB = ctx.createDelay(0.1);
+    delayB.delayTime.value = 0.036;
+
+    const wetFilter = ctx.createBiquadFilter();
+    wetFilter.type = "lowpass";
+    wetFilter.frequency.value = 3400;
+
+    const wet = ctx.createGain();
+    wet.gain.value = 0.14;
+
+    src.connect(lowWarm);
+    lowWarm.connect(presence);
+    presence.connect(dry);
+    dry.connect(ctx.destination);
+
+    presence.connect(delayA);
+    delayA.connect(delayB);
+    delayB.connect(wetFilter);
+    wetFilter.connect(wet);
+    wet.connect(ctx.destination);
+  } catch {
+    // Fallback to direct audio output when media routing is unavailable
+  }
+}
+
 interface ChatTurn {
   id: string;
   role: "user" | "jarvis" | "friday";
@@ -158,6 +239,8 @@ export function RamenChatOverlay({
         const url = URL.createObjectURL(blob);
         const audio = new Audio(url);
         audioRef.current = audio;
+        connectStarkVoiceAcoustic(audio);
+        playStarkHudChime(who);
         audio.onended = () => {
           URL.revokeObjectURL(url);
           setTalkingWho(null);

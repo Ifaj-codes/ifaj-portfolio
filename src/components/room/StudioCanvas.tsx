@@ -180,8 +180,6 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         focusStation(hit.station, { chatSpeaker: hit.speaker ?? "jarvis" });
       } else if (hit.action === "bird") {
         ramenShop.singBird();
-      } else if (hit.action === "zap") {
-        ramenShop.triggerZap();
       } else if (hit.action === "fridge") {
         focusStation(hit.station, { fridgeFilter: hit.fridgeFilter ?? "All" });
       } else {

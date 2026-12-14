@@ -6,16 +6,44 @@ const VOICE_PROFILES = {
   jarvis: {
     en: "en-GB-ThomasNeural",
     bn: "bn-BD-PradeepNeural",
-    pitch: "-6%",
-    rate: "-4%",
+    pitch: "-8%",
+    rate: "-3%",
   },
   friday: {
     en: "en-IE-EmilyNeural",
     bn: "bn-BD-NabanitaNeural",
-    pitch: "-2%",
-    rate: "+4%",
+    pitch: "-4%",
+    rate: "+2%",
   },
 } as const;
+
+async function tryElevenLabs(text: string, speaker: "jarvis" | "friday"): Promise<ArrayBuffer | null> {
+  const apiKey = process.env.ELEVENLABS_API_KEY;
+  const voiceId =
+    speaker === "jarvis" ? process.env.ELEVENLABS_JARVIS_VOICE_ID : process.env.ELEVENLABS_FRIDAY_VOICE_ID;
+  if (!apiKey || !voiceId) return null;
+
+  try {
+    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+      method: "POST",
+      headers: {
+        "xi-api-key": apiKey,
+        "Content-Type": "application/json",
+        Accept: "audio/mpeg",
+      },
+      body: JSON.stringify({
+        text,
+        model_id: "eleven_turbo_v2_5",
+        voice_settings: { stability: 0.62, similarity_boost: 0.82 },
+      }),
+      signal: AbortSignal.timeout(5000),
+    });
+    if (!res.ok) return null;
+    return await res.arrayBuffer();
+  } catch {
+    return null;
+  }
+}
 
 export async function POST(req: Request) {
   try {
@@ -27,12 +55,23 @@ export async function POST(req: Request) {
 
     const cleanText = raw.replace(/[*_`#>~]/g, "").replace(/\s+/g, " ").trim();
     const speaker = body.speaker === "friday" ? "friday" : "jarvis";
-    const profile = VOICE_PROFILES[speaker];
     const isBangla = /[\u0980-\u09FF]/.test(cleanText);
+
+    if (!isBangla) {
+      const clonedAudio = await tryElevenLabs(cleanText, speaker);
+      if (clonedAudio) {
+        return new NextResponse(clonedAudio, {
+          status: 200,
+          headers: { "Content-Type": "audio/mpeg", "Cache-Control": "no-store" },
+        });
+      }
+    }
+
+    const profile = VOICE_PROFILES[speaker];
     const voice = isBangla ? profile.bn : profile.en;
 
     const tts = new MsEdgeTTS();
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
     const { audioStream } = tts.toStream(cleanText, {
       pitch: profile.pitch,
       rate: profile.rate,

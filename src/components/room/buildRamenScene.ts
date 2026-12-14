@@ -17,8 +17,8 @@ export const STATION_PRESETS: Record<StationId, StationPreset> = {
   overview: {
     id: "overview",
     label: "Overview",
-    cameraPos: [5.65, 3.62, 6.85],
-    lookAt: [-0.08, 1.88, -0.2],
+    cameraPos: [4.85, 3.05, 5.75],
+    lookAt: [-0.08, 1.38, -0.15],
   },
   ramenChat: {
     id: "ramenChat",
@@ -56,7 +56,7 @@ export interface InteractiveHotspot {
   mesh: THREE.Object3D;
   station: StationId;
   title: string;
-  action: "os" | "chat" | "bird" | "fridge" | "zap";
+  action: "os" | "chat" | "bird" | "fridge";
   osTab?: "about" | "projects" | "stack" | "education" | "credentials" | "contact";
   fridgeFilter?: "All" | "Projects" | "Frontend" | "Backend";
   speaker?: AnimeCharacter;
@@ -68,7 +68,6 @@ export interface RamenSceneHandle {
   setTheme: (theme: RoomTheme) => void;
   setTalkingSpeaker: (speaker: AnimeCharacter | null) => void;
   singBird: () => void;
-  triggerZap: () => void;
   update: (elapsed: number, delta: number) => void;
   dispose: () => void;
 }
@@ -645,167 +644,50 @@ export function buildRamenScene(): RamenSceneHandle {
   marqueeMesh.position.set(-0.32, 3.48, -0.25);
   shopGroup.add(marqueeMesh);
 
-  // Large orbital satellite tower positioned behind IFAJ'S RAMEN with live electric arcs
+  // Compact parabolic satellite dish bolted on front-left roof corner
   const satGroup = new THREE.Group();
-  satGroup.position.set(-0.28, 3.06, -1.38);
+  satGroup.position.set(-1.92, 3.08, -0.22);
+  satGroup.rotation.y = 0.65;
 
-  // Heavy steel rear truss pylon anchoring satellite to back roof
-  const satTower = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.11, 0.16, 1.25, 8)), darkMetalMat);
-  satTower.position.y = 0.625;
-  satTower.castShadow = true;
-  satGroup.add(satTower);
+  const satMount = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.05, 0.08, 0.22, 12)), brushedSteelMat);
+  satMount.position.y = 0.11;
+  satGroup.add(satMount);
 
-  const trussCollar = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.19, 0.19, 0.14, 12)), brushedSteelMat);
-  trussCollar.position.y = 1.18;
-  satGroup.add(trussCollar);
-
-  // Gold Kapton MLI spacecraft bus
-  const foilMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.24, metalness: 0.86 }),
-  );
-  const satBus = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.36, 0.36, 0.52, 8)), foilMat);
-  satBus.position.y = 1.48;
-  satBus.castShadow = true;
-  satGroup.add(satBus);
-
-  // Twin photovoltaic solar wing arrays (custom solar cell grid canvas)
-  const solarGridTex = trackTex(
-    makeCanvasTexture(512, 192, (ctx) => {
-      ctx.fillStyle = "#0a1936";
-      ctx.fillRect(0, 0, 512, 192);
-      ctx.strokeStyle = "#38bdf8";
-      ctx.lineWidth = 2;
-      for (let x = 0; x <= 512; x += 32) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, 192);
-        ctx.stroke();
-      }
-      for (let y = 0; y <= 192; y += 32) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(512, y);
-        ctx.stroke();
-      }
-      ctx.strokeStyle = "#94a3b8";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(4, 4, 504, 184);
-    }),
-  );
-  const solarMat = trackMat(
-    new THREE.MeshStandardMaterial({
-      map: solarGridTex,
-      roughness: 0.2,
-      metalness: 0.72,
-      emissive: 0x0284c7,
-      emissiveIntensity: 0.15,
-    }),
-  );
-
-  const solarWingPivot = new THREE.Group();
-  solarWingPivot.position.y = 1.48;
-  [-1, 1].forEach((side) => {
-    const spar = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.024, 0.024, 1.55, 8)), brushedSteelMat);
-    spar.rotation.z = Math.PI / 2;
-    spar.position.x = side * 0.96;
-    solarWingPivot.add(spar);
-
-    const wingPanel = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.38, 0.56, 0.03)), solarMat);
-    wingPanel.position.set(side * 1.12, 0, 0);
-    wingPanel.castShadow = true;
-    solarWingPivot.add(wingPanel);
-  });
-  satGroup.add(solarWingPivot);
-
-  // Large Cassegrain parabolic high-gain dish aimed forward-up behind the marquee
   const dishPivot = new THREE.Group();
-  dishPivot.position.set(0, 1.66, 0.24);
-  dishPivot.rotation.set(0.95, 0.14, 0);
+  dishPivot.position.y = 0.26;
+  dishPivot.rotation.x = -0.68;
 
   const dishPts = [
     new THREE.Vector2(0.0, 0.0),
-    new THREE.Vector2(0.24, 0.025),
-    new THREE.Vector2(0.52, 0.115),
-    new THREE.Vector2(0.76, 0.24),
-    new THREE.Vector2(0.92, 0.36),
-    new THREE.Vector2(0.95, 0.375),
+    new THREE.Vector2(0.11, 0.015),
+    new THREE.Vector2(0.22, 0.058),
+    new THREE.Vector2(0.32, 0.125),
+    new THREE.Vector2(0.33, 0.132),
   ];
   const dishMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.3, metalness: 0.55, side: THREE.DoubleSide }),
+    new THREE.MeshStandardMaterial({ color: 0xe2e8f0, roughness: 0.35, metalness: 0.45, side: THREE.DoubleSide }),
   );
-  const dishBowl = new THREE.Mesh(trackGeo(new THREE.LatheGeometry(dishPts, 32)), dishMat);
+  const dishBowl = new THREE.Mesh(trackGeo(new THREE.LatheGeometry(dishPts, 24)), dishMat);
   dishPivot.add(dishBowl);
 
-  const dishRim = new THREE.Mesh(
-    trackGeo(new THREE.TorusGeometry(0.935, 0.024, 10, 36)),
-    trackMat(new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 0.55 })),
-  );
-  dishRim.rotation.x = Math.PI / 2;
-  dishRim.position.y = 0.37;
-  dishPivot.add(dishRim);
+  const lnbArm = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.01, 0.012, 0.32, 8)), brushedSteelMat);
+  lnbArm.position.set(0, 0.17, 0.11);
+  lnbArm.rotation.x = 0.55;
+  dishPivot.add(lnbArm);
 
-  // 4 diagonal feed struts converging on copper-titanium sub-reflector & LNB horn
-  [0, Math.PI / 2, Math.PI, Math.PI * 1.5].forEach((ang) => {
-    const sx = Math.cos(ang) * 0.44;
-    const sz = Math.sin(ang) * 0.44;
-    const strutCurve = new THREE.LineCurve3(new THREE.Vector3(sx * 1.85, 0.35, sz * 1.85), new THREE.Vector3(0, 0.84, 0));
-    const strut = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(strutCurve, 4, 0.014, 6, false)), brushedSteelMat);
-    dishPivot.add(strut);
-  });
-
-  const lnbHorn = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.065, 0.09, 0.22, 12)), darkMetalMat);
-  lnbHorn.position.set(0, 0.8, 0);
+  const lnbHorn = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.032, 0.022, 0.08, 12)), darkMetalMat);
+  lnbHorn.position.set(0, 0.29, 0.18);
+  lnbHorn.rotation.x = -0.45;
   dishPivot.add(lnbHorn);
 
   const satBeaconMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0x7dd3fc, emissive: 0x38bdf8, emissiveIntensity: 2.6 }),
+    new THREE.MeshStandardMaterial({ color: 0x38bdf8, emissive: 0x38bdf8, emissiveIntensity: 2.0 }),
   );
-  const satBeacon = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.048, 12, 10)), satBeaconMat);
-  satBeacon.position.set(0, 0.94, 0);
+  const satBeacon = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.02, 8, 8)), satBeaconMat);
+  satBeacon.position.set(0, 0.33, 0.19);
   dishPivot.add(satBeacon);
 
   satGroup.add(dishPivot);
-
-  // Twin high-voltage plasma insulator coils on rear truss
-  [-0.88, 0.88].forEach((cx) => {
-    const coil = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.055, 0.075, 0.48, 10)), brushedSteelMat);
-    coil.position.set(cx, 0.24, 0.14);
-    satGroup.add(coil);
-    const tip = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.06, 10, 10)), satBeaconMat);
-    tip.position.set(cx, 0.5, 0.14);
-    satGroup.add(tip);
-  });
-
-  // Crackling high-voltage electric shock arcs + flickering plasma PointLight
-  const shockLight = new THREE.PointLight(0x38bdf8, 3.2, 6.2, 1.4);
-  shockLight.position.set(0, 1.65, 0.45);
-  satGroup.add(shockLight);
-
-  const arcSegments = 12;
-  const arcConfigs: { start: THREE.Vector3; end: THREE.Vector3; jitter: number; line: THREE.Line; mat: THREE.LineBasicMaterial }[] = [];
-  const createArcLine = (start: THREE.Vector3, end: THREE.Vector3, colorHex: number, jitter: number) => {
-    const pts = Array.from({ length: arcSegments }, () => new THREE.Vector3());
-    const geo = trackGeo(new THREE.BufferGeometry().setFromPoints(pts));
-    const mat = trackMat(new THREE.LineBasicMaterial({ color: colorHex, transparent: true, opacity: 0.95 }));
-    const line = new THREE.Line(geo, mat);
-    satGroup.add(line);
-    arcConfigs.push({ start, end, jitter, line, mat });
-  };
-
-  createArcLine(new THREE.Vector3(-0.88, 0.52, 0.14), new THREE.Vector3(0.0, 1.15, 0.35), 0x7dd3fc, 0.14);
-  createArcLine(new THREE.Vector3(0.88, 0.52, 0.14), new THREE.Vector3(0.0, 1.15, 0.35), 0xe0f2fe, 0.14);
-  createArcLine(new THREE.Vector3(-0.85, 1.5, 0.05), new THREE.Vector3(0.85, 1.5, 0.05), 0x38bdf8, 0.16);
-  createArcLine(new THREE.Vector3(0, 1.65, 0.22), new THREE.Vector3(0, 2.28, 0.95), 0xffffff, 0.12);
-
-  [satBus, dishBowl, lnbHorn].forEach((m) => {
-    hotspots.push({
-      mesh: m,
-      station: "overview",
-      action: "zap",
-      title: "Orbital Satellite · Click for Electric Surge",
-    });
-  });
-
   shopGroup.add(satGroup);
 
   // Support struts behind marquee
@@ -1622,52 +1504,11 @@ export function buildRamenScene(): RamenSceneHandle {
     lastFaceTick = -1;
   };
 
-  let zapUntil = 0;
-  let lastElapsed = 0;
-  let lastArcTick = -1;
-
-  const triggerZap = () => {
-    zapUntil = lastElapsed + 1.4;
-  };
-
   const update = (elapsed: number, delta: number) => {
-    lastElapsed = elapsed;
     acFan.rotation.x += delta * 14;
     roofBowlGroup.rotation.y = Math.sin(elapsed * 0.7) * 0.14;
-    satBeaconMat.emissiveIntensity = Math.sin(elapsed * 4.5) > 0.2 ? 2.4 : 0.35;
-    solarWingPivot.rotation.x = Math.sin(elapsed * 0.35) * 0.22;
+    satBeaconMat.emissiveIntensity = Math.sin(elapsed * 4.5) > 0.2 ? 2.1 : 0.25;
     winterBird.update(elapsed);
-
-    // High-voltage electric shock arcs flickering between satellite terminals
-    const surgeActive = elapsed < zapUntil;
-    const arcTick = Math.floor(elapsed * 18);
-    if (arcTick !== lastArcTick) {
-      lastArcTick = arcTick;
-      arcConfigs.forEach((arc, aIdx) => {
-        const pulse = surgeActive || (arcTick + aIdx * 3) % 5 < 3;
-        arc.line.visible = pulse;
-        if (!pulse) return;
-        const pos = arc.line.geometry.getAttribute("position") as THREE.BufferAttribute;
-        const jScale = surgeActive ? arc.jitter * 1.7 : arc.jitter;
-        for (let i = 0; i < arcSegments; i++) {
-          const t = i / (arcSegments - 1);
-          const x = THREE.MathUtils.lerp(arc.start.x, arc.end.x, t);
-          const y = THREE.MathUtils.lerp(arc.start.y, arc.end.y, t);
-          const z = THREE.MathUtils.lerp(arc.start.z, arc.end.z, t);
-          if (i === 0 || i === arcSegments - 1) {
-            pos.setXYZ(i, x, y, z);
-          } else {
-            const seed = arcTick * 17 + aIdx * 31 + i * 13;
-            const dx = (Math.sin(seed * 1.7) * 0.5) * jScale;
-            const dy = (Math.cos(seed * 2.3) * 0.5) * jScale;
-            const dz = (Math.sin(seed * 3.1) * 0.5) * jScale;
-            pos.setXYZ(i, x + dx, y + dy, z + dz);
-          }
-        }
-        pos.needsUpdate = true;
-      });
-      shockLight.intensity = surgeActive ? 7.5 : arcTick % 4 === 0 ? 4.8 : 1.1;
-    }
 
     lanterns.forEach((l, idx) => {
       l.rotation.z = Math.sin(elapsed * 1.6 + idx * 1.4) * 0.065;
@@ -1716,5 +1557,5 @@ export function buildRamenScene(): RamenSceneHandle {
     textures.forEach((t) => t.dispose());
   };
 
-  return { scene, hotspots, setTheme, setTalkingSpeaker, singBird: winterBird.sing, triggerZap, update, dispose };
+  return { scene, hotspots, setTheme, setTalkingSpeaker, singBird: winterBird.sing, update, dispose };
 }
