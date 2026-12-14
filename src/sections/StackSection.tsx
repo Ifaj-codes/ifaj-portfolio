@@ -4,7 +4,7 @@ export function StackSection() {
   return (
     <section id="stack" className="border-t py-12 sm:py-16" style={{ borderColor: "var(--border)" }}>
       <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-        Engineering Stack
+        05 // Engineering Stack
       </p>
       <h2 className="section-heading mt-2 font-semibold">
         Languages and frameworks.{" "}

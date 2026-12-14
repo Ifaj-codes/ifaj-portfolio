@@ -7,14 +7,14 @@ import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
 import { PROFILE } from "@/data/portfolio";
 
 const NAV_LINKS = [
-  { id: "home", label: "Home" },
-  { id: "about", label: "About" },
-  { id: "services", label: "Services" },
-  { id: "work", label: "Work" },
-  { id: "stack", label: "Stack" },
-  { id: "education", label: "Education" },
-  { id: "certificates", label: "Certificates" },
-  { id: "contact", label: "Contact" },
+  { id: "home", num: "01", label: "Home" },
+  { id: "about", num: "02", label: "About" },
+  { id: "services", num: "03", label: "Capabilities" },
+  { id: "work", num: "04", label: "Work" },
+  { id: "stack", num: "05", label: "Stack" },
+  { id: "education", num: "06", label: "Education" },
+  { id: "certificates", num: "07", label: "Credentials" },
+  { id: "contact", num: "08", label: "Contact" },
 ];
 
 function subscribeTheme(callback: () => void) {
@@ -193,7 +193,10 @@ export function Sidebar() {
                     border: active ? "1px solid var(--border)" : "1px solid transparent",
                   }}
                 >
-                  <span>{item.label}</span>
+                  <span>
+                    <span className="mr-2 font-mono text-[10.5px] opacity-60">{item.num}</span>
+                    {item.label}
+                  </span>
                   {active && (
                     <span
                       className="h-1.5 w-1.5 rounded-full"

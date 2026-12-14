@@ -15,7 +15,7 @@ export function CertificatesSection() {
   return (
     <section id="certificates" className="border-t py-12 sm:py-16" style={{ borderColor: "var(--border)" }}>
       <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-        Credentials
+        07 // Credentials
       </p>
       <h2 className="section-heading mt-2 font-semibold">
         Certificates, volunteering &amp; races.{" "}

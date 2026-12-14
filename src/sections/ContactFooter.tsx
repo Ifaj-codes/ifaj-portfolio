@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Check, Copy, Mail, MapPin, Phone } from "lucide-react";
+import { ArrowDownLeft, ArrowUpRight, Check, Copy, Mail, MapPin, Phone } from "lucide-react";
+import { Magnetic } from "@/components/Magnetic";
 import { PROFILE } from "@/data/portfolio";
 
 export function ContactFooter() {
@@ -20,28 +21,49 @@ export function ContactFooter() {
 
   return (
     <footer id="contact" className="border-t pt-12 pb-10 sm:pt-16" style={{ borderColor: "var(--border)" }}>
-      <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-        Contact
-      </p>
-      <h2 className="section-heading mt-2 font-semibold">
-        Get in touch.{" "}
-        <span className="font-normal" style={{ color: "var(--muted)" }}>
-          Open to software internships, projects, and team collaborations.
-        </span>
-      </h2>
+      <div className="flex items-end justify-between gap-4">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
+            08 // Contact
+          </p>
+          <h2 className="section-heading mt-2 font-semibold">
+            Let&apos;s work together.{" "}
+            <span className="font-normal" style={{ color: "var(--muted)" }}>
+              Open to internships, freelance builds, and engineering teams.
+            </span>
+          </h2>
+        </div>
+        <ArrowDownLeft className="hidden h-7 w-7 shrink-0 sm:block" style={{ color: "var(--muted)" }} />
+      </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      {/* Dennis Snellenberg inspired divider with intersecting magnetic circle CTA */}
+      <div className="relative mt-12 mb-10 flex items-center">
+        <div className="h-px w-full" style={{ backgroundColor: "var(--border-strong)" }} />
+        <div className="absolute right-6 sm:right-12">
+          <Magnetic strength={0.35}>
+            <a
+              href={`mailto:${PROFILE.email}`}
+              className="grid h-24 w-24 place-items-center rounded-full text-center text-xs font-medium shadow-md transition-transform hover:scale-105 sm:h-28 sm:w-28"
+              style={{ backgroundColor: "var(--accent-2)", color: "#ffffff" }}
+            >
+              Get in touch
+            </a>
+          </Magnetic>
+        </div>
+      </div>
+
+      <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-3">
         <button
           type="button"
           onClick={() => copyValue(PROFILE.email, "email")}
-          className="flex flex-col items-start rounded-xl border p-5 text-left transition-colors hover:opacity-85"
+          className="flex flex-col items-start rounded-full border px-6 py-4 text-left transition-colors hover:opacity-85"
           style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
         >
-          <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+          <span className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
             <Mail className="h-3.5 w-3.5" />
             {copiedField === "email" ? "Copied" : "Email"}
           </span>
-          <span className="mt-2 flex items-center gap-1.5 text-sm font-medium break-all">
+          <span className="mt-1 flex items-center gap-1.5 text-sm font-medium break-all">
             {PROFILE.email}
             {copiedField === "email" ? (
               <Check className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent)" }} />
@@ -53,14 +75,14 @@ export function ContactFooter() {
 
         <a
           href={`tel:${PROFILE.phones[0].replace(/\s+/g, "")}`}
-          className="flex flex-col items-start rounded-xl border p-5 transition-colors hover:opacity-85"
+          className="flex flex-col items-start rounded-full border px-6 py-4 transition-colors hover:opacity-85"
           style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
         >
-          <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+          <span className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
             <Phone className="h-3.5 w-3.5" /> Phone
           </span>
-          <span className="mt-2 text-sm font-medium">{PROFILE.phones[0]}</span>
-          <span className="mt-0.5 font-mono text-xs" style={{ color: "var(--muted)" }}>
+          <span className="mt-1 text-sm font-medium">{PROFILE.phones[0]}</span>
+          <span className="font-mono text-[11px]" style={{ color: "var(--muted)" }}>
             {PROFILE.phones[1]}
           </span>
         </a>
@@ -68,22 +90,22 @@ export function ContactFooter() {
         <button
           type="button"
           onClick={() => copyValue(PROFILE.location, "location")}
-          className="flex flex-col items-start rounded-xl border p-5 text-left transition-colors hover:opacity-85"
+          className="flex flex-col items-start rounded-full border px-6 py-4 text-left transition-colors hover:opacity-85"
           style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
         >
-          <span className="flex items-center gap-2 font-mono text-[11px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+          <span className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
             <MapPin className="h-3.5 w-3.5" />
             {copiedField === "location" ? "Copied" : "Location"}
           </span>
-          <span className="mt-2 text-sm font-medium">{PROFILE.location}</span>
-          <span className="mt-0.5 font-mono text-xs" style={{ color: "var(--muted)" }}>
+          <span className="mt-1 text-sm font-medium">{PROFILE.location}</span>
+          <span className="font-mono text-[11px]" style={{ color: "var(--muted)" }}>
             Click to copy
           </span>
         </button>
       </div>
 
       {/* Oversized editorial wordmark */}
-      <div className="mt-16 overflow-hidden border-t pt-8" style={{ borderColor: "var(--border)" }}>
+      <div className="mt-14 overflow-hidden border-t pt-8" style={{ borderColor: "var(--border)" }}>
         <p className="footer-wordmark select-none font-semibold tracking-tight">
           {PROFILE.shortName}
           <span style={{ color: "var(--accent)" }}>.</span>
