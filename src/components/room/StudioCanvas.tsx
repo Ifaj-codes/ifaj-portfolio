@@ -8,7 +8,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { FileText, LayoutList, MessageCircle, Moon, RotateCcw, Sun } from "lucide-react";
+import { FileText, LayoutList, Moon, RotateCcw, Sun } from "lucide-react";
 import {
   buildRamenScene,
   STATION_PRESETS,
@@ -160,6 +160,8 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       if (!hit) return;
       if (hit.action === "chat") {
         focusStation(hit.station, { chatSpeaker: hit.speaker ?? "jarvis" });
+      } else if (hit.action === "bird") {
+        ramenShop.singBird();
       } else {
         focusStation(hit.station, { osTab: hit.osTab ?? "projects" });
       }
@@ -281,15 +283,6 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
           <button
             type="button"
-            onClick={() => focusStation("ramenChat", { chatSpeaker: speaker })}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full px-3 text-xs font-medium text-white shadow-sm hover:opacity-90"
-            style={{ backgroundColor: "#e11d48" }}
-          >
-            <MessageCircle className="h-3.5 w-3.5" /> Jarvis &amp; Friday
-          </button>
-
-          <button
-            type="button"
             onClick={onSwitch2D}
             className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-md hover:opacity-85"
             style={glassStyle}
@@ -307,7 +300,13 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
 
           <button
             type="button"
-            onClick={() => setRoomTheme((t) => (t === "night" ? "day" : "night"))}
+            onClick={() => {
+              const nextTheme = roomTheme === "night" ? "day" : "night";
+              setRoomTheme(nextTheme);
+              if (nextTheme === "day") {
+                setTimeout(() => handleRef.current?.singBird(), 60);
+              }
+            }}
             aria-label="Toggle 3D lighting mode"
             className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border backdrop-blur-md hover:opacity-85"
             style={glassStyle}
@@ -330,7 +329,6 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
             {(
               [
                 { id: "overview", label: "Overview" },
-                { id: "ramenChat", label: "Jarvis & Friday", chatSpeaker: speaker },
                 { id: "projects", label: "Projects", osTab: "projects" as OsTab },
                 { id: "about", label: "About", osTab: "about" as OsTab },
                 { id: "credentials", label: "Certificates", osTab: "credentials" as OsTab },
@@ -342,16 +340,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                 <button
                   key={btn.id}
                   type="button"
-                  onClick={() =>
-                    focusStation(
-                      btn.id,
-                      "chatSpeaker" in btn
-                        ? { chatSpeaker: btn.chatSpeaker }
-                        : "osTab" in btn
-                          ? { osTab: btn.osTab }
-                          : undefined,
-                    )
-                  }
+                  onClick={() => focusStation(btn.id, "osTab" in btn ? { osTab: btn.osTab } : undefined)}
                   className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-medium transition-colors"
                   style={{
                     backgroundColor: active ? (isNight ? "#f8fafc" : "var(--ink)") : "transparent",
