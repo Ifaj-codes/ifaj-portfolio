@@ -159,51 +159,51 @@ export function buildSkyLayer(scene: THREE.Scene, trackers: SkyTrackers): SkyLay
   const primaryStars = buildStarLayer(1150, 0.34, 0.92);
   const brightStars = buildStarLayer(380, 0.56, 0.96);
 
-  // Spiral & nebula galaxies placed prominently across the night sky behind and above the stall
+  // Spiral & nebula galaxies positioned inside the overview skyline and full 360 dome
   const galaxySpecs = [
     {
-      pos: [-11.5, 8.6, -21] as [number, number, number],
-      scale: 9.2,
-      tilt: [-0.45, 0.25, 0.42] as [number, number, number],
-      core: "rgba(255, 214, 150, 0.85)",
-      arm: "rgba(96, 165, 250, 0.42)",
-      dust: "rgba(139, 92, 246, 0.14)",
+      pos: [-9.8, 6.4, -21] as [number, number, number],
+      scale: 7.4,
+      tilt: [-0.35, 0.25, 0.42] as [number, number, number],
+      core: "rgba(255, 214, 150, 0.88)",
+      arm: "rgba(96, 165, 250, 0.46)",
+      dust: "rgba(139, 92, 246, 0.16)",
       speed: 0.018,
     },
     {
-      pos: [-22.5, 11.4, -12.5] as [number, number, number],
-      scale: 11.5,
-      tilt: [-0.62, -0.35, -0.25] as [number, number, number],
-      core: "rgba(254, 202, 202, 0.82)",
-      arm: "rgba(244, 114, 182, 0.36)",
-      dust: "rgba(56, 189, 248, 0.12)",
+      pos: [-18.2, 5.6, -13.5] as [number, number, number],
+      scale: 8.2,
+      tilt: [-0.48, 0.35, -0.25] as [number, number, number],
+      core: "rgba(254, 202, 202, 0.85)",
+      arm: "rgba(244, 114, 182, 0.4)",
+      dust: "rgba(56, 189, 248, 0.14)",
       speed: -0.014,
     },
     {
-      pos: [3.2, 14.5, -24] as [number, number, number],
-      scale: 8.4,
-      tilt: [-0.38, 0.15, -0.5] as [number, number, number],
-      core: "rgba(186, 230, 253, 0.85)",
-      arm: "rgba(56, 189, 248, 0.38)",
+      pos: [1.8, 8.2, -23] as [number, number, number],
+      scale: 6.8,
+      tilt: [-0.32, 0.12, -0.45] as [number, number, number],
+      core: "rgba(186, 230, 253, 0.86)",
+      arm: "rgba(56, 189, 248, 0.42)",
       dust: "rgba(99, 102, 241, 0.14)",
       speed: 0.022,
     },
     {
-      pos: [-18, 17.5, 8] as [number, number, number],
-      scale: 9.8,
+      pos: [-16, 15.5, 9] as [number, number, number],
+      scale: 9.2,
       tilt: [0.55, 0.4, 0.2] as [number, number, number],
-      core: "rgba(253, 230, 138, 0.78)",
-      arm: "rgba(167, 139, 250, 0.34)",
+      core: "rgba(253, 230, 138, 0.8)",
+      arm: "rgba(167, 139, 250, 0.36)",
       dust: "rgba(14, 165, 233, 0.12)",
       speed: 0.015,
     },
     {
-      pos: [14, 13.8, -16] as [number, number, number],
-      scale: 7.5,
-      tilt: [-0.52, -0.45, 0.3] as [number, number, number],
-      core: "rgba(255, 228, 196, 0.8)",
-      arm: "rgba(251, 146, 60, 0.32)",
-      dust: "rgba(192, 132, 252, 0.12)",
+      pos: [13.5, 11.2, -16] as [number, number, number],
+      scale: 7.4,
+      tilt: [-0.46, -0.4, 0.3] as [number, number, number],
+      core: "rgba(255, 228, 196, 0.82)",
+      arm: "rgba(251, 146, 60, 0.35)",
+      dust: "rgba(192, 132, 252, 0.14)",
       speed: -0.02,
     },
   ];
@@ -433,8 +433,8 @@ export function buildSkyLayer(scene: THREE.Scene, trackers: SkyTrackers): SkyLay
       bird.rotation.set(0.12, Math.atan2(dx, dz), Math.sin(angle) * 0.28);
 
       const flap = Math.sin(elapsed * 22) * 0.85;
-      leftWing.rotation.z = flap;
-      rightWing.rotation.z = -flap;
+      leftWing.rotation.set(0, 0, flap);
+      rightWing.rotation.set(0, 0, -flap);
       birdHeadGroup.rotation.y = 0;
     } else if (cycle < 7.0) {
       // Smooth glide deceleration down onto marquee top
@@ -448,16 +448,16 @@ export function buildSkyLayer(scene: THREE.Scene, trackers: SkyTrackers): SkyLay
       bird.position.lerpVectors(startFlight, perchPos, ease);
       bird.rotation.set(0.12 * (1 - ease), THREE.MathUtils.lerp(Math.PI * 0.25, 0.35, ease), 0);
       const flap = Math.sin(elapsed * 24) * (1 - ease) * 0.7;
-      leftWing.rotation.z = flap + ease * 0.95;
-      rightWing.rotation.z = -flap - ease * 0.95;
+      leftWing.rotation.set(0, ease * 0.22, flap + ease * 1.36);
+      rightWing.rotation.set(0, -ease * 0.22, -flap - ease * 1.36);
     } else if (cycle < 12.6) {
       // Seated on top of IFAJ'S RAMEN sign looking left and right
       const localT = cycle - 7.0;
       bird.position.copy(perchPos);
-      bird.position.y += Math.abs(Math.sin(localT * 2.4)) * 0.012;
+      bird.position.y += Math.abs(Math.sin(localT * 2.4)) * 0.01;
       bird.rotation.set(0, 0.35, 0);
-      leftWing.rotation.z = 1.02;
-      rightWing.rotation.z = -1.02;
+      leftWing.rotation.set(0, 0.22, 1.36);
+      rightWing.rotation.set(0, -0.22, -1.36);
       birdHeadGroup.rotation.y = Math.sin(localT * 2.2) * 0.45;
       tailFan.rotation.x = 0.25 + Math.sin(localT * 4.5) * 0.12;
     } else {
@@ -467,8 +467,8 @@ export function buildSkyLayer(scene: THREE.Scene, trackers: SkyTrackers): SkyLay
       bird.position.lerpVectors(perchPos, endTarget, t * t);
       bird.rotation.set(-0.18, 0.1, 0);
       const flap = Math.sin(elapsed * 24) * 0.9;
-      leftWing.rotation.z = flap;
-      rightWing.rotation.z = -flap;
+      leftWing.rotation.set(0, 0, flap);
+      rightWing.rotation.set(0, 0, -flap);
     }
   };
 

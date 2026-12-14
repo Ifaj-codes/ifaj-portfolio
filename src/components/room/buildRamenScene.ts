@@ -615,14 +615,14 @@ export function buildRamenScene(): RamenSceneHandle {
       ctx.fillText("[ CLICK SCREEN -> ABOUT ME ]", 42, 304);
     }),
   );
-  const monFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(1.14, 0.72, 0.09)), darkMetalMat);
-  monFrame.position.set(-1.32, 1.9, -1.58);
+  const monFrame = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.96, 0.58, 0.09)), darkMetalMat);
+  monFrame.position.set(-1.46, 2.04, -1.58);
   shopGroup.add(monFrame);
   const sideMonitor = new THREE.Mesh(
-    trackGeo(new THREE.PlaneGeometry(1.04, 0.62)),
+    trackGeo(new THREE.PlaneGeometry(0.88, 0.5)),
     trackMat(new THREE.MeshStandardMaterial({ map: monTex, emissiveMap: monTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.72 })),
   );
-  sideMonitor.position.set(-1.32, 1.9, -1.53);
+  sideMonitor.position.set(-1.46, 2.04, -1.53);
   shopGroup.add(sideMonitor);
   hotspots.push({ mesh: sideMonitor, station: "about", action: "os", osTab: "about", title: "About & Education" });
 
