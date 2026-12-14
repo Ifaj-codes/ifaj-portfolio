@@ -44,7 +44,7 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
       <body className="min-h-full">
         <script
           dangerouslySetInnerHTML={{
-            __html: `try{var t=localStorage.getItem('ifaj-theme');if(t==='dark'||t==='paper'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}`,
+            __html: `try{var t=localStorage.getItem('ifaj-appearance');if(t==='dark'||t==='paper'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}`,
           }}
         />
         {children}

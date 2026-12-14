@@ -78,7 +78,7 @@ export function Sidebar() {
     const next = theme === "paper" ? "dark" : "paper";
     document.documentElement.setAttribute("data-theme", next);
     try {
-      localStorage.setItem("ifaj-theme", next);
+      localStorage.setItem("ifaj-appearance", next);
     } catch {
       // ignore storage failure
     }
