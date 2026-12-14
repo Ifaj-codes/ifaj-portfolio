@@ -1,8 +1,6 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
-  serverExternalPackages: ["msedge-tts", "ws"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {
