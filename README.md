@@ -1,14 +1,15 @@
-# Nesar Uddin Ifaj — 3D Studio & Developer Portfolio
+# Nesar Uddin Ifaj — 3D Ramen Shop & Developer Portfolio
 
-Interactive 3D developer workspace built with Next.js App Router, Three.js, TypeScript, and Tailwind CSS, featuring a classic 2D reading mode and printable `/cv` resume.
+Interactive 3D developer showcase built with Next.js App Router, Three.js, TypeScript, and Tailwind CSS, featuring a classic 2D reading mode and printable `/cv` resume.
 
 - **Live Portfolio:** https://ifaj-portfolio.vercel.app
 - **Printable CV:** https://ifaj-portfolio.vercel.app/cv
 
 ## Highlights
 
-- **3D Interactive Room (`Three.js`):** Orbit and zoom around a desk setup, glowing project display rack, wall certificate gallery, framed portrait, and foreground clickable signpost with Day Studio & Night lighting modes.
-- **IfajOS Monitor Overlay:** Click the monitor or signpost hotspots to inspect **ZenSpace**, **FixMate**, **Dev Stack Builder**, **Fit-Log**, **Frame Production**, **Bazar-Dor**, and **FoodSwifts**, view the engineering stack, or open certificates.
+- **3D Night Ramen Shop (`Three.js`):** Orbit and zoom around `IFAJ'S RAMEN` with neon signs, rotating wireframe hologram, noren curtains, glowing paper lanterns, Projects Vending Machine, wall certificates, clickable lamppost signpost, and Night/Day lighting modes.
+- **Animated Anime Diners — Jarvis & Friday:** Click the anime boy (**Jarvis**) or anime girl (**Friday**) eating steaming ramen at the counter to zoom in, chat in English or Bangla, solve quick math, and hear synchronized speech playback (`/api/chat` + `/api/voice`).
+- **IfajOS Monitor Overlay:** Click the counter monitor, Projects Vending Machine, or signpost hotspots to inspect **ZenSpace**, **FixMate**, **Dev Stack Builder**, **Fit-Log**, **Frame Production**, **Bazar-Dor**, and **FoodSwifts**, or review credentials and certificates.
 - **Classic 2D Editorial View & `/cv`:** Toggle seamlessly to a Warm Paper editorial view with interactive cursor dot-field, magnetic buttons, expandable education accordion, and a single-page print-ready resume.
 
 ## Structure
@@ -16,16 +17,20 @@ Interactive 3D developer workspace built with Next.js App Router, Three.js, Type
 ```text
 src/
 ├── app/
+│   ├── api/
+│   │   ├── chat/route.ts         # Bilingual Q&A, portfolio facts & safe math route
+│   │   └── voice/route.ts        # Edge TTS audio synthesis route (Jarvis & Friday)
 │   ├── cv/page.tsx               # Printable resume route
 │   ├── globals.css               # Paper/Dark theme tokens & animations
 │   ├── layout.tsx                # Geist + Instrument Serif fonts & metadata
-│   └── page.tsx                  # PortfolioWorkspace entry
+│   └── page.tsx                # PortfolioWorkspace entry
 ├── components/
 │   ├── room/
-│   │   ├── buildStudioScene.ts   # Procedural Three.js desk, signpost, rack & gallery
+│   │   ├── buildRamenScene.ts    # Procedural Three.js ramen shop, signage & anime diners
+│   │   ├── RamenChatOverlay.tsx  # Animated portrait chat & voice panel for Jarvis & Friday
 │   │   ├── IfajOsOverlay.tsx     # Interactive monitor showcase window
 │   │   └── StudioCanvas.tsx      # WebGL renderer, OrbitControls & camera tweening
-│   ├── PortfolioWorkspace.tsx    # 3D Studio / Classic 2D switcher
+│   ├── PortfolioWorkspace.tsx    # 3D Ramen Shop / Classic 2D switcher
 │   ├── InteractiveGrid.tsx       # Cursor-reactive canvas dot grid
 │   ├── Magnetic.tsx              # Cursor-pull button wrapper
 │   └── Sidebar.tsx               # Navigation rail for Classic 2D mode
