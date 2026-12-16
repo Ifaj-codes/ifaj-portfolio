@@ -10,7 +10,6 @@ interface HistoryTurn {
 
 function evaluateSafeMath(rawInput: string): string | null {
   const input = rawInput.trim();
-  // Quick linear algebra solver: ax + b = c
   const eqMatch = input.match(/(-?\d*\.?\d*)\s*x\s*([+-]\s*\d+\.?\d*)?\s*=\s*(-?\d+\.?\d*)/i);
   if (eqMatch) {
     const aStr = eqMatch[1];
@@ -30,6 +29,12 @@ function evaluateSafeMath(rawInput: string): string | null {
     return `${percentOf[1]}% of ${percentOf[2]} = ${Number(val.toFixed(6))}`;
   }
 
+  const binMatch = expr.match(/binary\s+(?:of\s+)?(\d+)/i);
+  if (binMatch) {
+    const n = Number(binMatch[1]);
+    if (Number.isSafeInteger(n) && n >= 0) return `${n} in binary is 0b${n.toString(2)} (hex: 0x${n.toString(16).toUpperCase()})`;
+  }
+
   expr = expr
     .replace(/\bsqrt\s*\(/gi, "Math.sqrt(")
     .replace(/\bsin\s*\(/gi, "Math.sin(")
@@ -41,7 +46,6 @@ function evaluateSafeMath(rawInput: string): string | null {
     .replace(/\bpi\b/gi, "Math.PI")
     .replace(/\^/g, "**");
 
-  // Only allow safe arithmetic characters and explicit Math.* calls
   const stripped = expr.replace(/Math\.(sqrt|sin|cos|tan|log10|log|abs|PI)/g, "");
   if (!/[0-9]/.test(expr) || !/[+\-*/%]|\*\*|Math\./.test(expr)) return null;
   if (/[^0-9+\-*/%().\s]/.test(stripped)) return null;
@@ -61,7 +65,8 @@ function detectImagePrompt(message: string): string | null {
   const clean = message.trim();
   const patterns = [
     /^(?:please\s+)?(?:can you\s+)?(?:create|generate|draw|paint|make|render|imagine|sketch)\s+(?:an?\s+)?(?:image|picture|photo|art|artwork|illustration|wallpaper|portrait)\s*(?:of|for|about)?\s*[:,-]?\s*(.+)$/i,
-    /^(?:image|picture|draw|paint)\s*[:,-]?\s+(.+)$/i,
+    /^(?:draw|paint|sketch)\s+(.+)$/i,
+    /^(?:image|picture)\s*[:,-]?\s+(.+)$/i,
     /(?:ছবি|পিকচার|ইমেজ).*(?:বানাও|আঁকো|দাও|তৈরি কর)\s*[:,-]?\s*(.*)$/i,
   ];
 
@@ -89,7 +94,7 @@ function buildSystemPrompt(speaker: Speaker): string {
       : `You are F.R.I.D.A.Y. modeled after Kerry Condon's Iron Man AI assistant: fast, fearless, witty Irish tactical genius, calling the user "Boss". You sit beside J.A.R.V.I.S. eating late-night ramen at Nesar Uddin Ifaj's stall.`;
 
   return `${persona}
-You can answer ANY question across programming, math, science, philosophy, debugging, jokes, Bangla/English/Hindi translation, or Nesar Uddin Ifaj's portfolio. Be maximally helpful, brilliant, and concise (2-5 crisp sentences unless user asks for detailed code). Keep your Iron Man AI attitude sharp and memorable.
+You can answer ANY question across programming, math, science, philosophy, debugging, jokes, Bangla/English/Hindi translation, or Nesar Uddin Ifaj's portfolio. Be maximally helpful, brilliant, and concise (2-4 crisp sentences).
 
 Verified Portfolio Telemetry for ${PROFILE.name} (${PROFILE.role}):
 - Education: ${eduSummary}
@@ -110,7 +115,6 @@ async function queryBestLLM(
     content: h.text,
   }));
 
-  // Tier 1: Optional Gemini key
   const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey) {
     try {
@@ -143,7 +147,6 @@ async function queryBestLLM(
     }
   }
 
-  // Tier 2: Optional OpenAI or Groq key
   const openaiKey = process.env.OPENAI_API_KEY ?? process.env.GROQ_API_KEY;
   if (openaiKey) {
     const isGroq = !process.env.OPENAI_API_KEY && Boolean(process.env.GROQ_API_KEY);
@@ -176,21 +179,19 @@ async function queryBestLLM(
     }
   }
 
-  // Tier 3: Keyless open LLM endpoint so general reasoning works out of the box
   try {
     const res = await fetch("https://text.pollinations.ai/", {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", "User-Agent": "IfajPortfolio/1.0" },
       body: JSON.stringify({
         messages: [{ role: "system", content: systemPrompt }, ...recent, { role: "user", content: message }],
-        model: "openai",
         seed: speaker === "jarvis" ? 42 : 77,
       }),
-      signal: AbortSignal.timeout(9500),
+      signal: AbortSignal.timeout(7500),
     });
     if (res.ok) {
       const out = (await res.text()).trim();
-      if (out && out.length > 2 && !out.startsWith("<!DOCTYPE")) {
+      if (out && out.length > 4 && !out.startsWith("<!DOCTYPE") && !out.startsWith("{")) {
         return out.slice(0, 900);
       }
     }
@@ -199,6 +200,42 @@ async function queryBestLLM(
   }
 
   return null;
+}
+
+async function queryEncyclopedia(message: string, speaker: Speaker): Promise<string | null> {
+  const cleaned = message
+    .replace(/^(?:can you\s+)?(?:please\s+)?(?:explain|what is|what are|who is|who was|tell me about|define|describe|how does|how do)\s+/i, "")
+    .replace(/[?!.]+$/g, "")
+    .trim();
+
+  if (cleaned.length < 2) return null;
+
+  try {
+    const searchRes = await fetch(
+      `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&format=json&srlimit=1`,
+      { headers: { "User-Agent": "IfajPortfolio/1.0" }, signal: AbortSignal.timeout(4500) },
+    );
+    if (!searchRes.ok) return null;
+    const searchData = (await searchRes.json()) as { query?: { search?: Array<{ title?: string }> } };
+    const title = searchData.query?.search?.[0]?.title;
+    if (!title) return null;
+
+    const sumRes = await fetch(
+      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/\s+/g, "_"))}`,
+      { headers: { "User-Agent": "IfajPortfolio/1.0" }, signal: AbortSignal.timeout(4500) },
+    );
+    if (!sumRes.ok) return null;
+    const sumData = (await sumRes.json()) as { extract?: string };
+    const extract = sumData.extract?.trim();
+    if (!extract) return null;
+
+    const sentences = extract.split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
+    return speaker === "jarvis"
+      ? `Accessing orbital telemetry on ${title}, sir: ${sentences}`
+      : `Pulled the dossier on ${title} right out of orbit, Boss: ${sentences}`;
+  } catch {
+    return null;
+  }
 }
 
 function localFallback(message: string, speaker: Speaker): string {
@@ -222,14 +259,24 @@ function localFallback(message: string, speaker: Speaker): string {
       ? `Academic telemetry for Mr. Ifaj confirms ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), preceded by GPA 5.00 honors in both HSC and SSC, sir.`
       : `Clean academic sweep, Boss: ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), plus GPA 5.00 in both HSC and SSC.`;
   }
+  if (q.includes("joke") || q.includes("funny")) {
+    return speaker === "jarvis"
+      ? "I told Friday I had a joke about UDP packets, sir. Unfortunately, I am not entirely certain she got it."
+      : "Why did the React developer keep failing at ramen? Because every time the broth boiled, they triggered an infinite re-render, Boss!";
+  }
+  if (q.includes("wolf") || q.includes("owl") || q.includes("horror")) {
+    return speaker === "jarvis"
+      ? "Our perimeter sensors confirm a midnight wolf behind the left-rear corner and an owl scanning the alley above us, sir. Click either to trigger their acoustic signals."
+      : "Spooky shift tonight, Boss! Tap that glowing-eyed owl or the wolf behind the stall if you want to hear the forest wake up.";
+  }
   if (isBangla) {
     return speaker === "jarvis"
       ? "শুভ রাত্রি স্যার। জার্ভিস অনলাইন—প্রোগ্রামিং, গণিত, ছবি তৈরি বা ইফাজের প্রজেক্ট নিয়ে যা খুশি জিজ্ঞেস করুন।"
       : "হাই বস, ফ্রাইডে অনলাইন! কোডিং, অঙ্ক, বা যেকোনো ছবি বানাতে বলুন—সব সিস্টেম রেডি।";
   }
   return speaker === "jarvis"
-    ? "At your service, sir. All Stark telemetry and neural engines are nominal. Ask me anything—from quantum algorithms and code debugging to generating custom imagery."
-    : "Friday online and locked in, Boss! Throw me any question, equation, coding challenge, or image prompt—zero lag.";
+    ? "At your service, sir. All Stark telemetry and neural engines are nominal. Ask me anything—from algorithms and science to generating custom imagery."
+    : "Friday online and locked in, Boss! Throw me any question, equation, science query, or image prompt—zero lag.";
 }
 
 export async function POST(req: Request) {
@@ -247,19 +294,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Message required" }, { status: 400 });
     }
 
-    // Check explicit image generation request first
     const imgPrompt = detectImagePrompt(message);
     if (imgPrompt) {
       const seed = Math.floor(Math.random() * 99999);
-      const imageUrl = `/api/image?prompt=${encodeURIComponent(imgPrompt)}&seed=${seed}`;
+      // Direct browser URL avoids shared serverless datacenter IP throttling, with server fallback
+      const directImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(imgPrompt)}?width=640&height=640&nologo=true&seed=${seed}`;
+      const fallbackImageUrl = `/api/image?prompt=${encodeURIComponent(imgPrompt)}&seed=${seed}`;
       const reply =
         speaker === "jarvis"
           ? `Rendering visual schematic for "${imgPrompt}", sir. Holographic projection is ready below.`
           : `Boom—generating "${imgPrompt}" for you right now, Boss!`;
-      return NextResponse.json({ reply, speaker, imageUrl, imagePrompt: imgPrompt });
+      return NextResponse.json({ reply, speaker, imageUrl: directImageUrl, fallbackImageUrl, imagePrompt: imgPrompt });
     }
 
-    // Exact verified math computation before LLM
     const mathResult = evaluateSafeMath(message);
     if (mathResult) {
       const reply =
@@ -269,8 +316,19 @@ export async function POST(req: Request) {
       return NextResponse.json({ reply, speaker });
     }
 
-    const llmReply = await queryBestLLM(message, speaker, history);
-    const reply = llmReply ?? localFallback(message, speaker);
+    const portfolioHit = /(zenspace|fixmate|baiust|ifaj|ramen|wolf|owl|horror|joke)/i.test(message);
+    if (!portfolioHit) {
+      const llmReply = await queryBestLLM(message, speaker, history);
+      if (llmReply) return NextResponse.json({ reply: llmReply, speaker });
+
+      const wikiReply = await queryEncyclopedia(message, speaker);
+      if (wikiReply) return NextResponse.json({ reply: wikiReply, speaker });
+    } else {
+      const llmReply = await queryBestLLM(message, speaker, history);
+      if (llmReply) return NextResponse.json({ reply: llmReply, speaker });
+    }
+
+    const reply = localFallback(message, speaker);
     return NextResponse.json({ reply, speaker });
   } catch {
     return NextResponse.json({

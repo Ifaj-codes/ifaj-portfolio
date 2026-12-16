@@ -45,6 +45,36 @@ async function tryElevenLabs(text: string, speaker: "jarvis" | "friday"): Promis
   }
 }
 
+async function synthesizeEdgeTts(voice: string, text: string, pitch: string, rate: string): Promise<Buffer> {
+  const tts = new MsEdgeTTS();
+  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+  const { audioStream } = tts.toStream(text, { pitch, rate });
+
+  const chunks: Buffer[] = [];
+  await new Promise<void>((resolve, reject) => {
+    const timer = setTimeout(() => {
+      tts.close();
+      reject(new Error("TTS stream timeout"));
+    }, 8000);
+
+    audioStream.on("data", (chunk: Buffer) => chunks.push(chunk));
+    audioStream.on("end", () => {
+      clearTimeout(timer);
+      tts.close();
+      resolve();
+    });
+    audioStream.on("error", (err: Error) => {
+      clearTimeout(timer);
+      tts.close();
+      reject(err);
+    });
+  });
+
+  const buf = Buffer.concat(chunks);
+  if (buf.byteLength < 100) throw new Error("Empty audio");
+  return buf;
+}
+
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { text?: string; speaker?: "jarvis" | "friday" };
@@ -74,28 +104,22 @@ export async function POST(req: Request) {
     const profile = VOICE_PROFILES[speaker];
     const voice = isBangla ? profile.bn : profile.en;
 
-    const tts = new MsEdgeTTS();
-    await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
-    const { audioStream } = tts.toStream(cleanText, {
-      pitch: profile.pitch,
-      rate: profile.rate,
-    });
+    // Retry once on transient Edge TTS socket drops
+    let audioBuffer: Buffer | null = null;
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        audioBuffer = await synthesizeEdgeTts(voice, cleanText, profile.pitch, profile.rate);
+        break;
+      } catch {
+        // Retry once
+      }
+    }
 
-    const chunks: Buffer[] = [];
-    await new Promise<void>((resolve, reject) => {
-      audioStream.on("data", (chunk: Buffer) => chunks.push(chunk));
-      audioStream.on("end", () => {
-        tts.close();
-        resolve();
-      });
-      audioStream.on("error", (err: Error) => {
-        tts.close();
-        reject(err);
-      });
-    });
+    if (!audioBuffer) {
+      return NextResponse.json({ fallback: true }, { status: 503 });
+    }
 
-    const audioBuffer = Buffer.concat(chunks);
-    return new NextResponse(audioBuffer, {
+    return new NextResponse(new Uint8Array(audioBuffer), {
       status: 200,
       headers: {
         "Content-Type": "audio/mpeg",

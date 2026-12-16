@@ -99,6 +99,7 @@ interface ChatTurn {
   role: "user" | "jarvis" | "friday";
   text: string;
   imageUrl?: string;
+  fallbackImageUrl?: string;
   imagePrompt?: string;
 }
 
@@ -311,6 +312,7 @@ export function RamenChatOverlay({
         reply?: string;
         speaker?: AnimeCharacter;
         imageUrl?: string;
+        fallbackImageUrl?: string;
         imagePrompt?: string;
       };
       const replyText = data.reply ?? "Hold on, let me check Stark telemetry, sir.";
@@ -323,6 +325,7 @@ export function RamenChatOverlay({
           role: replySpeaker,
           text: replyText,
           imageUrl: data.imageUrl,
+          fallbackImageUrl: data.fallbackImageUrl,
           imagePrompt: data.imagePrompt,
         },
       ]);
@@ -456,6 +459,13 @@ export function RamenChatOverlay({
                         src={t.imageUrl}
                         alt={t.imagePrompt ?? "Generated illustration"}
                         className="aspect-square w-full object-cover"
+                        onError={(e) => {
+                          const el = e.currentTarget;
+                          if (t.fallbackImageUrl && !el.dataset.fbUsed) {
+                            el.dataset.fbUsed = "1";
+                            el.src = t.fallbackImageUrl;
+                          }
+                        }}
                       />
                       <div className="flex items-center justify-between px-2.5 py-1.5 font-mono text-[10px] text-slate-300">
                         <span className="truncate">{t.imagePrompt}</span>
