@@ -494,10 +494,10 @@ function localFallback(message: string, speaker: Speaker, liveContext: string | 
       ? `Academic telemetry for Mr. Ifaj confirms ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), preceded by GPA 5.00 honors in both HSC and SSC, sir.`
       : `Clean academic sweep, Boss: ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), plus GPA 5.00 in both HSC and SSC.`;
   }
-  if (q.includes("wolf") || q.includes("horror") || q.includes("night")) {
+  if (q.includes("horror") || q.includes("night") || q.includes("cricket") || q.includes("insect")) {
     return speaker === "jarvis"
-      ? "Perimeter thermal scan confirms our silver-coated timber wolf guarding the misty alley behind the stall, sir. Click the wolf whenever you wish to hear its nocturnal howl."
-      : "Pure midnight cinema out there, Boss! Tap that timber wolf in the alley haze behind us to trigger a real howling chorus.";
+      ? "Quiet midnight telemetry across the alley, sir—just cool mist, the pale moon overhead, and crickets keeping rhythm in the dark."
+      : "Peaceful late shift tonight, Boss—just mist drifting under the moon and night insects singing while we finish this ramen.";
   }
 
   if (liveContext) {
@@ -552,15 +552,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ reply, speaker });
     }
 
-    if (/\b(wolf\s*(sound|sounds|howl|howls|audio|voice|clip|clips)|hear\s*(the\s*|a\s*)?wolf|select\s*(a\s*)?wolf|pick\s*(a\s*)?wolf)\b/i.test(message)) {
-      const reply =
-        speaker === "jarvis"
-          ? "I have isolated four genuine field-recorded timber wolf vocalizations, sir. Preview any track below and click Select to assign it to the wolf guarding our alley."
-          : "Queued up four real wild wolf recordings for you, Boss! Hit play on each one below and lock in your favorite for the night alley.";
-      return NextResponse.json({ reply, speaker, showWolfSelector: true });
-    }
-
-    const portfolioDirectHit = /(zenspace|fixmate|baiust|ifaj|ramen|wolf|horror)/i.test(message);
+    const portfolioDirectHit = /(zenspace|fixmate|baiust|ifaj|ramen|horror)/i.test(message);
 
     // Gather live internet telemetry and humor in parallel so responses stay fast and factual
     const [liveContext, slangJokeReply] = await Promise.all([

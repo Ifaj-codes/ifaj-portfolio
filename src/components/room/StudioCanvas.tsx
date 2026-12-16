@@ -174,8 +174,13 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       return null;
     };
 
+    let nightAudioUnlocked = false;
     const onPointerDown = (e: PointerEvent) => {
       downPos = { x: e.clientX, y: e.clientY };
+      if (!nightAudioUnlocked) {
+        nightAudioUnlocked = true;
+        ramenShop.playNightAmbience();
+      }
     };
 
     const onPointerMove = (e: PointerEvent) => {
@@ -197,8 +202,6 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         focusStation(hit.station, { chatSpeaker: hit.speaker ?? "jarvis" });
       } else if (hit.action === "bird") {
         ramenShop.singBird();
-      } else if (hit.action === "wolf") {
-        ramenShop.howlWolf();
       } else if (hit.action === "fridge") {
         focusStation(hit.station, { fridgeFilter: hit.fridgeFilter ?? "All" });
       } else {
