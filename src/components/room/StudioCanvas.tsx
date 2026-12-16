@@ -146,15 +146,32 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     const pointer = new THREE.Vector2();
     let downPos = { x: 0, y: 0 };
 
+    const isObjectVisible = (obj: THREE.Object3D): boolean => {
+      let cur: THREE.Object3D | null = obj;
+      while (cur) {
+        if (!cur.visible) return false;
+        cur = cur.parent;
+      }
+      return true;
+    };
+
     const getHit = (clientX: number, clientY: number) => {
       const rect = renderer.domElement.getBoundingClientRect();
       pointer.x = ((clientX - rect.left) / rect.width) * 2 - 1;
       pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
       raycaster.setFromCamera(pointer, camera);
-      const targets = ramenShop.hotspots.map((h) => h.mesh);
-      const hits = raycaster.intersectObjects(targets, false);
-      if (!hits.length) return null;
-      return ramenShop.hotspots.find((h) => h.mesh === hits[0].object) ?? null;
+      const targets = ramenShop.hotspots.map((h) => h.mesh).filter(isObjectVisible);
+      const hits = raycaster.intersectObjects(targets, true);
+      for (const hit of hits) {
+        if (!isObjectVisible(hit.object)) continue;
+        let cur: THREE.Object3D | null = hit.object;
+        while (cur) {
+          const matched = ramenShop.hotspots.find((h) => h.mesh === cur);
+          if (matched) return matched;
+          cur = cur.parent;
+        }
+      }
+      return null;
     };
 
     const onPointerDown = (e: PointerEvent) => {
@@ -384,7 +401,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                           : undefined,
                     )
                   }
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-medium transition-colors"
+                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-semibold transition-colors"
                   style={{
                     backgroundColor: active ? (isNight ? "#f8fafc" : "#0f172a") : "transparent",
                     color: active
@@ -392,8 +409,8 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                         ? "#090b12"
                         : "#ffffff"
                       : isNight
-                        ? "rgba(226, 232, 240, 0.88)"
-                        : "#334155",
+                        ? "rgba(226, 232, 240, 0.9)"
+                        : "#0f172a",
                   }}
                 >
                   {btn.id === "overview" && <RotateCcw className="h-3 w-3" />}
