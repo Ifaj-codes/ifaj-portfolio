@@ -312,8 +312,8 @@ export function buildHorrorNight(
     }),
   );
   [
-    [-3.1, 0.14, -1.6],
-    [-2.4, 0.18, 0.4],
+    [-3.15, 0.14, 1.02],
+    [-2.8, 0.18, 0.1],
     [2.6, 0.14, -1.7],
     [0.1, 0.16, -2.5],
   ].forEach(([mx, my, mz], idx) => {
@@ -324,39 +324,39 @@ export function buildHorrorNight(
     mistPatches.push({ mesh: m, baseX: mx, phase: idx * 1.6 });
   });
 
-  // Twisted dead night tree framing the silhouette behind left-rear shop corner
+  // Twisted dead night tree framing the left alley silhouette beside the wolf
   const deadBarkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x15131a, roughness: 0.94 }));
   const trunkCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-3.35, 0, -2.25),
-    new THREE.Vector3(-3.18, 1.35, -2.02),
-    new THREE.Vector3(-2.98, 2.55, -1.84),
-    new THREE.Vector3(-2.78, 3.55, -1.68),
+    new THREE.Vector3(-3.85, 0, 0.25),
+    new THREE.Vector3(-3.68, 1.35, 0.32),
+    new THREE.Vector3(-3.48, 2.55, 0.42),
+    new THREE.Vector3(-3.28, 3.55, 0.5),
   ]);
   const treeTrunk = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(trunkCurve, 16, 0.11, 8, false)), deadBarkMat);
   treeTrunk.castShadow = true;
   horrorGroup.add(treeTrunk);
 
   const rightBranchCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.98, 2.75, -1.82),
-    new THREE.Vector3(-2.65, 3.12, -1.62),
-    new THREE.Vector3(-2.38, 3.25, -1.45),
+    new THREE.Vector3(-3.48, 2.75, 0.43),
+    new THREE.Vector3(-3.12, 3.12, 0.56),
+    new THREE.Vector3(-2.85, 3.25, 0.65),
   ]);
   horrorGroup.add(new THREE.Mesh(trackGeo(new THREE.TubeGeometry(rightBranchCurve, 10, 0.036, 7, false)), deadBarkMat));
 
   const leftLimbCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-3.1, 2.25, -1.9),
-    new THREE.Vector3(-3.68, 2.78, -1.75),
-    new THREE.Vector3(-4.08, 3.12, -1.62),
+    new THREE.Vector3(-3.62, 2.25, 0.36),
+    new THREE.Vector3(-4.18, 2.78, 0.42),
+    new THREE.Vector3(-4.58, 3.12, 0.48),
   ]);
   horrorGroup.add(new THREE.Mesh(trackGeo(new THREE.TubeGeometry(leftLimbCurve, 10, 0.032, 7, false)), deadBarkMat));
 
-  // Moonlight rim + subtle wolf silhouette fill so the sitting wolf reads clearly from landing angle
-  const horrorRimLight = new THREE.PointLight(0x94a3b8, 3.6, 7.5, 1.3);
-  horrorRimLight.position.set(-3.1, 2.35, -2.0);
+  // Moonlight rim + cool alley silhouette fill so the sitting wolf reads vividly from landing angle
+  const horrorRimLight = new THREE.PointLight(0x94a3b8, 3.8, 7.5, 1.3);
+  horrorRimLight.position.set(-3.55, 2.2, 0.35);
   horrorGroup.add(horrorRimLight);
 
-  const wolfFrontFill = new THREE.PointLight(0x64748b, 1.85, 4.2, 1.4);
-  wolfFrontFill.position.set(-2.5, 1.35, 0.25);
+  const wolfFrontFill = new THREE.PointLight(0x64748b, 2.2, 4.6, 1.35);
+  wolfFrontFill.position.set(-2.25, 1.4, 2.05);
   horrorGroup.add(wolfFrontFill);
 
   // Realistic procedural canine fur coat & winter silver undercoat textures
@@ -418,8 +418,9 @@ export function buildHorrorNight(
 
   // Sculpted sitting grey timber wolf visibly perched beside the left alley of the ramen shop
   const wolfGroup = new THREE.Group();
-  wolfGroup.position.set(-3.18, 0, -0.82);
-  wolfGroup.rotation.y = 0.78;
+  wolfGroup.position.set(-3.05, 0, 1.08);
+  wolfGroup.rotation.y = 0.72;
+  wolfGroup.scale.setScalar(1.22);
 
   // Anatomical spine-to-ribcage lathe silhouette
   const spinePoints = [
