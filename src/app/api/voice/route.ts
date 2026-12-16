@@ -1,19 +1,19 @@
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { NextResponse } from "next/server";
 
-// Authentic UK butler voice for J.A.R.V.I.S. and Irish assistant voice for F.R.I.D.A.Y.
+// Expressive UK butler voice for J.A.R.V.I.S. and crisp Irish tactical voice for F.R.I.D.A.Y.
 const VOICE_PROFILES = {
   jarvis: {
-    en: "en-GB-ThomasNeural",
+    en: "en-GB-RyanNeural",
     bn: "bn-BD-PradeepNeural",
-    pitch: "-8%",
-    rate: "-3%",
+    pitch: "-6Hz",
+    rate: "+2%",
   },
   friday: {
     en: "en-IE-EmilyNeural",
     bn: "bn-BD-NabanitaNeural",
-    pitch: "-4%",
-    rate: "+2%",
+    pitch: "-3Hz",
+    rate: "+5%",
   },
 } as const;
 
@@ -34,7 +34,7 @@ async function tryElevenLabs(text: string, speaker: "jarvis" | "friday"): Promis
       body: JSON.stringify({
         text,
         model_id: "eleven_turbo_v2_5",
-        voice_settings: { stability: 0.62, similarity_boost: 0.82 },
+        voice_settings: { stability: 0.62, similarity_boost: 0.85 },
       }),
       signal: AbortSignal.timeout(5000),
     });
@@ -48,12 +48,16 @@ async function tryElevenLabs(text: string, speaker: "jarvis" | "friday"): Promis
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { text?: string; speaker?: "jarvis" | "friday" };
-    const raw = (body.text ?? "").trim().slice(0, 500);
+    const raw = (body.text ?? "").trim().slice(0, 600);
     if (!raw) {
       return NextResponse.json({ error: "Empty text" }, { status: 400 });
     }
 
-    const cleanText = raw.replace(/[*_`#>~]/g, "").replace(/\s+/g, " ").trim();
+    const cleanText = raw
+      .replace(/[*_`#>~]/g, "")
+      .replace(/https?:\/\/\S+/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
     const speaker = body.speaker === "friday" ? "friday" : "jarvis";
     const isBangla = /[\u0980-\u09FF]/.test(cleanText);
 

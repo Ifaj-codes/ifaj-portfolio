@@ -1,5 +1,6 @@
 import * as THREE from "three";
 import { Reflector } from "three/examples/jsm/objects/Reflector.js";
+import { buildHorrorNight } from "./horrorNight";
 import { buildWinterBird } from "./winterBird";
 
 export type StationId = "overview" | "ramenChat" | "projects" | "about" | "credentials" | "contact";
@@ -17,8 +18,8 @@ export const STATION_PRESETS: Record<StationId, StationPreset> = {
   overview: {
     id: "overview",
     label: "Overview",
-    cameraPos: [4.85, 3.05, 5.75],
-    lookAt: [-0.08, 1.38, -0.15],
+    cameraPos: [5.05, 3.12, 5.98],
+    lookAt: [-0.26, 1.48, -0.2],
   },
   ramenChat: {
     id: "ramenChat",
@@ -56,7 +57,7 @@ export interface InteractiveHotspot {
   mesh: THREE.Object3D;
   station: StationId;
   title: string;
-  action: "os" | "chat" | "bird" | "fridge";
+  action: "os" | "chat" | "bird" | "fridge" | "wolf" | "owl";
   osTab?: "about" | "projects" | "stack" | "education" | "credentials" | "contact";
   fridgeFilter?: "All" | "Projects" | "Frontend" | "Backend";
   speaker?: AnimeCharacter;
@@ -68,6 +69,9 @@ export interface RamenSceneHandle {
   setTheme: (theme: RoomTheme) => void;
   setTalkingSpeaker: (speaker: AnimeCharacter | null) => void;
   singBird: () => void;
+  howlWolf: () => void;
+  hootOwl: () => void;
+  playNightAmbience: () => void;
   update: (elapsed: number, delta: number) => void;
   dispose: () => void;
 }
@@ -1462,22 +1466,29 @@ export function buildRamenScene(): RamenSceneHandle {
   chalkGroup.add(chalkBack);
   scene.add(chalkGroup);
 
-  // Morning winter bird, theme switching, and frame loop
+  // Morning winter bird, night horror wildlife, theme switching, and frame loop
   const winterBird = buildWinterBird(scene, hotspots, { trackGeo, trackMat });
+  const horrorNight = buildHorrorNight(scene, hotspots, {
+    trackGeo,
+    trackMat,
+    trackTex,
+    makeCanvasTexture,
+  });
 
   let talkingSpeaker: AnimeCharacter | null = null;
   let lastFaceTick = -1;
 
   const setTheme = (theme: RoomTheme) => {
     winterBird.setTheme(theme);
+    horrorNight.setTheme(theme);
     if (theme === "night") {
-      scene.background = new THREE.Color(0x020307);
+      scene.background = new THREE.Color(0x020309);
       scene.fog = nightFog;
       reflector.visible = true;
       wetStreetMat.color.setHex(0x161922);
       wetStreetMat.opacity = 0.72;
-      hemi.intensity = 0.35;
-      moonKey.intensity = 0.72;
+      hemi.intensity = 0.28;
+      moonKey.intensity = 0.58;
       counterSpotLeft.intensity = 4.2;
       counterSpotRight.intensity = 4.2;
       lampAmberLight.intensity = 3.6;
@@ -1509,6 +1520,7 @@ export function buildRamenScene(): RamenSceneHandle {
     roofBowlGroup.rotation.y = Math.sin(elapsed * 0.7) * 0.14;
     satBeaconMat.emissiveIntensity = Math.sin(elapsed * 4.5) > 0.2 ? 2.1 : 0.25;
     winterBird.update(elapsed);
+    horrorNight.update(elapsed);
 
     lanterns.forEach((l, idx) => {
       l.rotation.z = Math.sin(elapsed * 1.6 + idx * 1.4) * 0.065;
@@ -1551,11 +1563,23 @@ export function buildRamenScene(): RamenSceneHandle {
 
   const dispose = () => {
     winterBird.dispose();
+    horrorNight.dispose();
     reflector.dispose();
     geometries.forEach((g) => g.dispose());
     materials.forEach((m) => m.dispose());
     textures.forEach((t) => t.dispose());
   };
 
-  return { scene, hotspots, setTheme, setTalkingSpeaker, singBird: winterBird.sing, update, dispose };
+  return {
+    scene,
+    hotspots,
+    setTheme,
+    setTalkingSpeaker,
+    singBird: winterBird.sing,
+    howlWolf: horrorNight.howlWolf,
+    hootOwl: horrorNight.hootOwl,
+    playNightAmbience: horrorNight.playNightAmbience,
+    update,
+    dispose,
+  };
 }

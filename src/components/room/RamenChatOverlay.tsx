@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Send, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Download, ImagePlus, Send, Volume2, VolumeX, X } from "lucide-react";
 import type { AnimeCharacter } from "./buildRamenScene";
 
 let turnSeq = 0;
@@ -48,40 +48,43 @@ function connectStarkVoiceAcoustic(audio: HTMLAudioElement): void {
   try {
     const src = ctx.createMediaElementSource(audio);
 
-    // Rich chest warmth + clear Iron Man AI helmet vocal presence
-    const lowWarm = ctx.createBiquadFilter();
-    lowWarm.type = "lowshelf";
-    lowWarm.frequency.value = 185;
-    lowWarm.gain.value = 3.0;
+    // Crisp Stark HUD helmet acoustics: tightened low-cut, vocal clarity & tight metallic micro-chamber
+    const hp = ctx.createBiquadFilter();
+    hp.type = "highpass";
+    hp.frequency.value = 135;
 
     const presence = ctx.createBiquadFilter();
     presence.type = "peaking";
-    presence.frequency.value = 2650;
-    presence.Q.value = 1.1;
-    presence.gain.value = 3.2;
+    presence.frequency.value = 2750;
+    presence.Q.value = 1.25;
+    presence.gain.value = 3.8;
+
+    const comp = ctx.createDynamicsCompressor();
+    comp.threshold.value = -18;
+    comp.ratio.value = 3.5;
 
     const dry = ctx.createGain();
     dry.gain.value = 1.0;
 
-    // Subtle crisp lab/helmet micro-reflection chamber
     const delayA = ctx.createDelay(0.1);
-    delayA.delayTime.value = 0.017;
+    delayA.delayTime.value = 0.009;
     const delayB = ctx.createDelay(0.1);
-    delayB.delayTime.value = 0.036;
+    delayB.delayTime.value = 0.021;
 
     const wetFilter = ctx.createBiquadFilter();
     wetFilter.type = "lowpass";
-    wetFilter.frequency.value = 3400;
+    wetFilter.frequency.value = 3600;
 
     const wet = ctx.createGain();
-    wet.gain.value = 0.14;
+    wet.gain.value = 0.16;
 
-    src.connect(lowWarm);
-    lowWarm.connect(presence);
-    presence.connect(dry);
+    src.connect(hp);
+    hp.connect(presence);
+    presence.connect(comp);
+    comp.connect(dry);
     dry.connect(ctx.destination);
 
-    presence.connect(delayA);
+    comp.connect(delayA);
     delayA.connect(delayB);
     delayB.connect(wetFilter);
     wetFilter.connect(wet);
@@ -95,6 +98,8 @@ interface ChatTurn {
   id: string;
   role: "user" | "jarvis" | "friday";
   text: string;
+  imageUrl?: string;
+  imagePrompt?: string;
 }
 
 interface RamenChatOverlayProps {
@@ -107,9 +112,9 @@ interface RamenChatOverlayProps {
 
 const PROMPTS = [
   "What is ZenSpace?",
-  "Tell me about BAIUST",
-  "24 * 15 + 60",
-  "Ramen কেমন?",
+  "Draw cyberpunk wolf in mist",
+  "Solve 3x + 7 = 28",
+  "Explain black holes",
 ];
 
 function AnimeAvatar({ who, talking }: { who: AnimeCharacter; talking: boolean }) {
@@ -296,13 +301,31 @@ export function RamenChatOverlay({
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ message: clean, speaker }),
+        body: JSON.stringify({
+          message: clean,
+          speaker,
+          history: turns.slice(-6).map((t) => ({ role: t.role, text: t.text })),
+        }),
       });
-      const data = (await res.json()) as { reply?: string; speaker?: AnimeCharacter };
-      const replyText = data.reply ?? "Hold on, let me swallow these noodles first!";
+      const data = (await res.json()) as {
+        reply?: string;
+        speaker?: AnimeCharacter;
+        imageUrl?: string;
+        imagePrompt?: string;
+      };
+      const replyText = data.reply ?? "Hold on, let me check Stark telemetry, sir.";
       const replySpeaker = data.speaker ?? speaker;
 
-      setTurns((prev) => [...prev, { id: nextTurnId("r"), role: replySpeaker, text: replyText }]);
+      setTurns((prev) => [
+        ...prev,
+        {
+          id: nextTurnId("r"),
+          role: replySpeaker,
+          text: replyText,
+          imageUrl: data.imageUrl,
+          imagePrompt: data.imagePrompt,
+        },
+      ]);
       void speakText(replyText, replySpeaker);
     } catch {
       setTurns((prev) => [
@@ -425,7 +448,27 @@ export function RamenChatOverlay({
                       </button>
                     </div>
                   )}
-                  <p>{t.text}</p>
+                  <p className="whitespace-pre-wrap">{t.text}</p>
+                  {t.imageUrl && (
+                    <div className="mt-2 overflow-hidden rounded-lg border border-white/15 bg-black/40">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img
+                        src={t.imageUrl}
+                        alt={t.imagePrompt ?? "Generated illustration"}
+                        className="aspect-square w-full object-cover"
+                      />
+                      <div className="flex items-center justify-between px-2.5 py-1.5 font-mono text-[10px] text-slate-300">
+                        <span className="truncate">{t.imagePrompt}</span>
+                        <a
+                          href={t.imageUrl}
+                          download="stark-render.jpg"
+                          className="ml-2 inline-flex shrink-0 items-center gap-1 text-sky-300 hover:underline"
+                        >
+                          <Download className="h-3 w-3" /> Save
+                        </a>
+                      </div>
+                    </div>
+                  )}
                 </div>
               </div>
             );
@@ -467,11 +510,21 @@ export function RamenChatOverlay({
             >
               <ArrowLeft className="h-3.5 w-3.5" /> 3D
             </button>
+            <button
+              type="button"
+              onClick={() => setInput((v) => (v.toLowerCase().startsWith("draw ") ? v : `Draw ${v}`))}
+              title="Create any picture"
+              aria-label="Create picture prompt"
+              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border text-sky-300 hover:bg-white/10"
+              style={{ backgroundColor: "rgba(255, 255, 255, 0.06)", borderColor: "rgba(255, 255, 255, 0.14)" }}
+            >
+              <ImagePlus className="h-3.5 w-3.5" />
+            </button>
             <input
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder={`Ask ${speaker === "jarvis" ? "Jarvis" : "Friday"} anything...`}
+              placeholder={`Ask ${speaker === "jarvis" ? "J.A.R.V.I.S." : "F.R.I.D.A.Y."} or type "Draw ..."`}
               className="h-9 min-w-0 flex-1 rounded-lg border px-3 text-xs text-slate-100 placeholder-slate-400 outline-none"
               style={{ backgroundColor: "rgba(0, 0, 0, 0.35)", borderColor: "rgba(255, 255, 255, 0.14)" }}
             />

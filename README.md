@@ -18,8 +18,9 @@ Interactive 3D developer showcase built with Next.js App Router, Three.js, TypeS
 src/
 ├── app/
 │   ├── api/
-│   │   ├── chat/route.ts         # Bilingual Q&A, portfolio facts & safe math route
-│   │   └── voice/route.ts        # Edge TTS audio synthesis route (Jarvis & Friday)
+│   │   ├── chat/route.ts         # Multi-tier Stark AI assistant, math solver & image router
+│   │   ├── image/route.ts        # Prompt-to-image proxy route for inline renders
+│   │   └── voice/route.ts        # 96kbps UK/Irish Edge TTS & optional ElevenLabs route
 │   ├── cv/page.tsx               # Printable resume route
 │   ├── globals.css               # Paper/Dark theme tokens & animations
 │   ├── layout.tsx                # Geist + Instrument Serif fonts & metadata
@@ -28,6 +29,7 @@ src/
 │   ├── room/
 │   │   ├── buildRamenScene.ts    # Ramen shop architecture, drink fridge, orbital satellite & diners
 │   │   ├── DrinkFridgeModal.tsx  # Interactive chilled drink showcase jumping to 2D project/stack views
+│   │   ├── horrorNight.ts        # Spooky midnight moon, drifting mist, sitting wolf & glowing-eyed owl
 │   │   ├── winterBird.ts         # Animated morning winter bird with Web Audio chirp synthesis
 │   │   ├── RamenChatOverlay.tsx  # Portrait chat & voice panel for Jarvis & Friday
 │   │   ├── IfajOsOverlay.tsx     # Interactive monitor showcase window

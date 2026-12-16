@@ -180,6 +180,10 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         focusStation(hit.station, { chatSpeaker: hit.speaker ?? "jarvis" });
       } else if (hit.action === "bird") {
         ramenShop.singBird();
+      } else if (hit.action === "wolf") {
+        ramenShop.howlWolf();
+      } else if (hit.action === "owl") {
+        ramenShop.hootOwl();
       } else if (hit.action === "fridge") {
         focusStation(hit.station, { fridgeFilter: hit.fridgeFilter ?? "All" });
       } else {
@@ -325,6 +329,8 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
               setRoomTheme(nextTheme);
               if (nextTheme === "day") {
                 setTimeout(() => handleRef.current?.singBird(), 60);
+              } else {
+                setTimeout(() => handleRef.current?.playNightAmbience(), 60);
               }
             }}
             aria-label="Toggle 3D lighting mode"
