@@ -182,12 +182,12 @@ async function queryBestLLM(
   try {
     const res = await fetch("https://text.pollinations.ai/", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "User-Agent": "IfajPortfolio/1.0" },
+      headers: { "Content-Type": "application/json", "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)" },
       body: JSON.stringify({
         messages: [{ role: "system", content: systemPrompt }, ...recent, { role: "user", content: message }],
         seed: speaker === "jarvis" ? 42 : 77,
       }),
-      signal: AbortSignal.timeout(7500),
+      signal: AbortSignal.timeout(3500),
     });
     if (res.ok) {
       const out = (await res.text()).trim();
@@ -204,35 +204,51 @@ async function queryBestLLM(
 
 async function queryEncyclopedia(message: string, speaker: Speaker): Promise<string | null> {
   const cleaned = message
-    .replace(/^(?:can you\s+)?(?:please\s+)?(?:explain|what is|what are|who is|who was|tell me about|define|describe|how does|how do)\s+/i, "")
+    .replace(/^(?:can you\s+)?(?:please\s+)?(?:explain|what is|what are|who is|who was|tell me about|define|describe|how does|how do|why do|why does)\s+/i, "")
     .replace(/[?!.]+$/g, "")
     .trim();
 
   if (cleaned.length < 2) return null;
 
   try {
-    const searchRes = await fetch(
-      `https://en.wikipedia.org/w/api.php?action=query&list=search&srsearch=${encodeURIComponent(cleaned)}&format=json&srlimit=1`,
-      { headers: { "User-Agent": "IfajPortfolio/1.0" }, signal: AbortSignal.timeout(4500) },
-    );
-    if (!searchRes.ok) return null;
-    const searchData = (await searchRes.json()) as { query?: { search?: Array<{ title?: string }> } };
-    const title = searchData.query?.search?.[0]?.title;
-    if (!title) return null;
+    const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleaned)}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json&origin=*`;
+    const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(cleaned)}&format=json&no_html=1&skip_disambig=1`;
 
-    const sumRes = await fetch(
-      `https://en.wikipedia.org/api/rest_v1/page/summary/${encodeURIComponent(title.replace(/\s+/g, "_"))}`,
-      { headers: { "User-Agent": "IfajPortfolio/1.0" }, signal: AbortSignal.timeout(4500) },
-    );
-    if (!sumRes.ok) return null;
-    const sumData = (await sumRes.json()) as { extract?: string };
-    const extract = sumData.extract?.trim();
-    if (!extract) return null;
+    const [wikiRes, ddgRes] = await Promise.allSettled([
+      fetch(wikiUrl, {
+        headers: { "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)" },
+        signal: AbortSignal.timeout(4000),
+      }),
+      fetch(ddgUrl, {
+        headers: { "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)" },
+        signal: AbortSignal.timeout(4000),
+      }),
+    ]);
 
-    const sentences = extract.split(/(?<=[.!?])\s+/).slice(0, 2).join(" ");
-    return speaker === "jarvis"
-      ? `Accessing orbital telemetry on ${title}, sir: ${sentences}`
-      : `Pulled the dossier on ${title} right out of orbit, Boss: ${sentences}`;
+    if (wikiRes.status === "fulfilled" && wikiRes.value.ok) {
+      const j = (await wikiRes.value.json()) as {
+        query?: { pages?: Record<string, { title?: string; extract?: string }> };
+      };
+      const page = Object.values(j.query?.pages ?? {})[0];
+      const extract = page?.extract?.trim();
+      if (extract && extract.length > 20) {
+        return speaker === "jarvis"
+          ? `Accessing Stark Knowledge Telemetry on ${page.title ?? cleaned}, sir: ${extract}`
+          : `Pulled the dossier on ${page.title ?? cleaned} right out of orbit, Boss: ${extract}`;
+      }
+    }
+
+    if (ddgRes.status === "fulfilled" && ddgRes.value.ok) {
+      const d = (await ddgRes.value.json()) as { AbstractText?: string; Heading?: string };
+      const abs = d.AbstractText?.trim();
+      if (abs && abs.length > 20) {
+        return speaker === "jarvis"
+          ? `Orbital scan on ${d.Heading ?? cleaned} complete, sir: ${abs}`
+          : `Here's the readout on ${d.Heading ?? cleaned}, Boss: ${abs}`;
+      }
+    }
+
+    return null;
   } catch {
     return null;
   }
