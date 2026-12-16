@@ -534,13 +534,13 @@ export async function POST(req: Request) {
     const imgPrompt = detectImagePrompt(message);
     if (imgPrompt) {
       const seed = Math.floor(Math.random() * 99999);
-      const directImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(imgPrompt)}?width=640&height=640&nologo=true&seed=${seed}`;
-      const fallbackImageUrl = `/api/image?prompt=${encodeURIComponent(imgPrompt)}&seed=${seed}`;
+      const imageUrl = `/api/image?prompt=${encodeURIComponent(imgPrompt)}&seed=${seed}`;
+      const fallbackImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(imgPrompt)}?width=640&height=640&model=flux&nologo=true&seed=${seed}`;
       const reply =
         speaker === "jarvis"
           ? `Rendering visual schematic for "${imgPrompt}", sir. Holographic projection is ready below.`
           : `Boom—generating "${imgPrompt}" for you right now, Boss!`;
-      return NextResponse.json({ reply, speaker, imageUrl: directImageUrl, fallbackImageUrl, imagePrompt: imgPrompt });
+      return NextResponse.json({ reply, speaker, imageUrl, fallbackImageUrl, imagePrompt: imgPrompt });
     }
 
     const mathResult = evaluateSafeMath(message);

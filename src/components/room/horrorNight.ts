@@ -350,10 +350,14 @@ export function buildHorrorNight(
   ]);
   horrorGroup.add(new THREE.Mesh(trackGeo(new THREE.TubeGeometry(leftLimbCurve, 10, 0.032, 7, false)), deadBarkMat));
 
-  // Moonlight rim catching the wolf fur behind the ramen stall
-  const horrorRimLight = new THREE.PointLight(0x94a3b8, 3.2, 6.8, 1.35);
-  horrorRimLight.position.set(-2.95, 2.35, -2.2);
+  // Moonlight rim + subtle wolf silhouette fill so the sitting wolf reads clearly from landing angle
+  const horrorRimLight = new THREE.PointLight(0x94a3b8, 3.6, 7.5, 1.3);
+  horrorRimLight.position.set(-3.1, 2.35, -2.0);
   horrorGroup.add(horrorRimLight);
+
+  const wolfFrontFill = new THREE.PointLight(0x64748b, 1.85, 4.2, 1.4);
+  wolfFrontFill.position.set(-2.5, 1.35, 0.25);
+  horrorGroup.add(wolfFrontFill);
 
   // Realistic procedural canine fur coat & winter silver undercoat textures
   const wolfFurTex = trackTex(
@@ -412,10 +416,10 @@ export function buildHorrorNight(
     }),
   );
 
-  // Sculpted sitting grey timber wolf behind the left corner of the ramen shop
+  // Sculpted sitting grey timber wolf visibly perched beside the left alley of the ramen shop
   const wolfGroup = new THREE.Group();
-  wolfGroup.position.set(-2.82, 0, -1.35);
-  wolfGroup.rotation.y = 0.64;
+  wolfGroup.position.set(-3.18, 0, -0.82);
+  wolfGroup.rotation.y = 0.78;
 
   // Anatomical spine-to-ribcage lathe silhouette
   const spinePoints = [

@@ -6,12 +6,16 @@ const VOICE_PROFILES = {
   jarvis: {
     en: "en-GB-RyanNeural",
     bn: "bn-BD-PradeepNeural",
+    gtEn: "en-GB",
+    gtBn: "bn",
     pitch: "-8Hz",
     rate: "+1%",
   },
   friday: {
     en: "en-IE-EmilyNeural",
     bn: "bn-BD-NabanitaNeural",
+    gtEn: "en-IE",
+    gtBn: "bn",
     pitch: "-2Hz",
     rate: "+6%",
   },
@@ -37,6 +41,23 @@ function sanitizeSpeechText(raw: string): string {
   return slice.trim();
 }
 
+function splitSpeechChunks(text: string, maxLen = 175): string[] {
+  if (text.length <= maxLen) return [text];
+  const words = text.split(" ");
+  const chunks: string[] = [];
+  let cur = "";
+  for (const w of words) {
+    if ((cur + " " + w).trim().length > maxLen) {
+      if (cur.trim()) chunks.push(cur.trim());
+      cur = w;
+    } else {
+      cur = (cur + " " + w).trim();
+    }
+  }
+  if (cur.trim()) chunks.push(cur.trim());
+  return chunks.slice(0, 3);
+}
+
 async function tryElevenLabs(text: string, speaker: "jarvis" | "friday"): Promise<ArrayBuffer | null> {
   const apiKey = process.env.ELEVENLABS_API_KEY;
   const voiceId =
@@ -44,7 +65,7 @@ async function tryElevenLabs(text: string, speaker: "jarvis" | "friday"): Promis
   if (!apiKey || !voiceId) return null;
 
   try {
-    const res = await fetch(`https://api.elevenlabs.io/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
+    const res = await fetch(`https://api.elevenlabs.com/v1/text-to-speech/${encodeURIComponent(voiceId)}`, {
       method: "POST",
       headers: {
         "xi-api-key": apiKey,
@@ -75,7 +96,7 @@ async function synthesizeEdgeTts(voice: string, text: string, pitch: string, rat
     const timer = setTimeout(() => {
       tts.close();
       reject(new Error("TTS stream timeout"));
-    }, 8000);
+    }, 3800);
 
     audioStream.on("data", (chunk: Buffer) => chunks.push(chunk));
     audioStream.on("end", () => {
@@ -93,6 +114,30 @@ async function synthesizeEdgeTts(voice: string, text: string, pitch: string, rat
   const buf = Buffer.concat(chunks);
   if (buf.byteLength < 100) throw new Error("Empty audio");
   return buf;
+}
+
+async function synthesizeGoogleTts(text: string, lang: string): Promise<Buffer | null> {
+  const chunks = splitSpeechChunks(text, 175);
+  try {
+    const buffers = await Promise.all(
+      chunks.map(async (part) => {
+        const url = `https://translate.google.com/translate_tts?ie=UTF-8&q=${encodeURIComponent(part)}&tl=${encodeURIComponent(lang)}&client=tw-ob`;
+        const res = await fetch(url, {
+          headers: {
+            "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            Referer: "https://translate.google.com/",
+          },
+          signal: AbortSignal.timeout(4000),
+        });
+        if (!res.ok) throw new Error(`Google TTS status ${res.status}`);
+        return Buffer.from(await res.arrayBuffer());
+      }),
+    );
+    const joined = Buffer.concat(buffers);
+    return joined.byteLength > 200 ? joined : null;
+  } catch {
+    return null;
+  }
 }
 
 export async function POST(req: Request) {
@@ -121,19 +166,20 @@ export async function POST(req: Request) {
     }
 
     const profile = VOICE_PROFILES[speaker];
-    const voice = isBangla ? profile.bn : profile.en;
+    const edgeVoice = isBangla ? profile.bn : profile.en;
 
-    // Retry up to 2 times with brief backoff if Edge TTS closes transiently
+    // 1) Try Neural Edge TTS first (works seamlessly locally / non-blocked hosts)
     let audioBuffer: Buffer | null = null;
-    for (let attempt = 0; attempt < 3; attempt++) {
-      try {
-        audioBuffer = await synthesizeEdgeTts(voice, cleanText, profile.pitch, profile.rate);
-        break;
-      } catch {
-        if (attempt < 2) {
-          await new Promise((r) => setTimeout(r, 120));
-        }
-      }
+    try {
+      audioBuffer = await synthesizeEdgeTts(edgeVoice, cleanText, profile.pitch, profile.rate);
+    } catch {
+      audioBuffer = null;
+    }
+
+    // 2) Guaranteed serverless REST fallback (works cleanly across Vercel edge/cloud IPs)
+    if (!audioBuffer) {
+      const gtLang = isBangla ? profile.gtBn : profile.gtEn;
+      audioBuffer = await synthesizeGoogleTts(cleanText, gtLang);
     }
 
     if (!audioBuffer) {

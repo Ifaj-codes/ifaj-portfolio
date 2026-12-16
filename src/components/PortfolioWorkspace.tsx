@@ -47,7 +47,7 @@ export function PortfolioWorkspace() {
       <MotionChrome />
       <Sidebar />
 
-      <div className="fixed top-16 right-4 z-40 lg:top-5 lg:right-6">
+      <div className="fixed right-4 bottom-4 z-40 lg:top-5 lg:right-6 lg:bottom-auto">
         <button
           type="button"
           onClick={() => {
