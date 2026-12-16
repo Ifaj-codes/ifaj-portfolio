@@ -113,9 +113,10 @@ interface RamenChatOverlayProps {
 
 const PROMPTS = [
   "What is ZenSpace?",
+  "Weather in Dhaka",
+  "Latest AI news",
   "Draw cyberpunk wolf in mist",
   "Solve 3x + 7 = 28",
-  "Explain black holes",
 ];
 
 function AnimeAvatar({ who, talking }: { who: AnimeCharacter; talking: boolean }) {

@@ -11,17 +11,31 @@ export interface NightTrackers {
 export interface HorrorNightHandle {
   setTheme: (theme: RoomTheme) => void;
   howlWolf: () => void;
-  hootOwl: () => void;
   playNightAmbience: () => void;
   update: (elapsed: number) => void;
   dispose: () => void;
 }
 
 let nightAudioCtx: AudioContext | null = null;
+let sharedSoftClipCurve: Float32Array<ArrayBuffer> | null = null;
+
+function getSoftClipCurve(): Float32Array<ArrayBuffer> {
+  if (sharedSoftClipCurve) return sharedSoftClipCurve;
+  const n = 512;
+  const curve = new Float32Array(new ArrayBuffer(n * 4));
+  for (let i = 0; i < n; i++) {
+    const x = (i * 2) / n - 1;
+    curve[i] = Math.tanh(x * 2.4);
+  }
+  sharedSoftClipCurve = curve;
+  return curve;
+}
 
 function getNightAudio(): AudioContext | null {
   if (typeof window === "undefined") return null;
-  const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  const Ctx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
   if (!Ctx) return null;
   if (!nightAudioCtx) nightAudioCtx = new Ctx();
   if (nightAudioCtx.state === "suspended") {
@@ -30,135 +44,205 @@ function getNightAudio(): AudioContext | null {
   return nightAudioCtx;
 }
 
-function playColdNightWind(ctx: AudioContext, duration = 2.6, volume = 0.045): void {
-  const sampleCount = Math.floor(ctx.sampleRate * duration);
+function createNoiseBuffer(ctx: AudioContext, durationSec: number): AudioBuffer {
+  const sampleCount = Math.floor(ctx.sampleRate * durationSec);
   const buf = ctx.createBuffer(1, sampleCount, ctx.sampleRate);
   const data = buf.getChannelData(0);
+  // Pink-tinted noise via Voss-style 3-pole running average for organic air & wind
+  let b0 = 0;
+  let b1 = 0;
+  let b2 = 0;
   for (let i = 0; i < sampleCount; i++) {
-    data[i] = Math.random() * 2 - 1;
+    const white = Math.random() * 2 - 1;
+    b0 = 0.99765 * b0 + white * 0.099046;
+    b1 = 0.963 * b1 + white * 0.2965164;
+    b2 = 0.57 * b2 + white * 1.0526913;
+    data[i] = (b0 + b1 + b2 + white * 0.1848) * 0.18;
   }
+  return buf;
+}
 
+function playColdNightWind(ctx: AudioContext, duration = 3.4, volume = 0.055): void {
+  const now = ctx.currentTime;
   const noise = ctx.createBufferSource();
-  noise.buffer = buf;
+  noise.buffer = createNoiseBuffer(ctx, duration);
 
   const band = ctx.createBiquadFilter();
   band.type = "bandpass";
-  band.frequency.setValueAtTime(260, ctx.currentTime);
-  band.frequency.linearRampToValueAtTime(520, ctx.currentTime + duration * 0.45);
-  band.frequency.linearRampToValueAtTime(210, ctx.currentTime + duration);
-  band.Q.value = 3.2;
+  band.frequency.setValueAtTime(220, now);
+  band.frequency.linearRampToValueAtTime(480, now + duration * 0.42);
+  band.frequency.linearRampToValueAtTime(190, now + duration);
+  band.Q.value = 2.6;
 
   const gain = ctx.createGain();
-  gain.gain.setValueAtTime(0.0001, ctx.currentTime);
-  gain.gain.linearRampToValueAtTime(volume, ctx.currentTime + 0.55);
-  gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + duration);
+  gain.gain.setValueAtTime(0.0001, now);
+  gain.gain.linearRampToValueAtTime(volume, now + 0.65);
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
 
   noise.connect(band);
   band.connect(gain);
   gain.connect(ctx.destination);
-  noise.start();
-  noise.stop(ctx.currentTime + duration + 0.05);
+  noise.start(now);
+  noise.stop(now + duration + 0.05);
 }
 
-export function playWolfHowlAudio(): void {
-  const ctx = getNightAudio();
-  if (!ctx) return;
-
-  playColdNightWind(ctx, 2.8, 0.04);
-
-  const now = ctx.currentTime + 0.05;
-  const master = ctx.createGain();
-  master.gain.value = 0.72;
-  master.connect(ctx.destination);
-
-  const delay = ctx.createDelay(0.6);
-  delay.delayTime.value = 0.24;
-  const fb = ctx.createGain();
-  fb.gain.value = 0.34;
-  const damp = ctx.createBiquadFilter();
-  damp.type = "lowpass";
-  damp.frequency.value = 1150;
-  delay.connect(damp);
-  damp.connect(fb);
-  fb.connect(delay);
-  damp.connect(master);
-
-  // Two slightly detuned haunting voices mimicking a wolf howl rising & fading in dark woods
-  [1, 1.007].forEach((detune, idx) => {
-    const osc = ctx.createOscillator();
-    osc.type = idx === 0 ? "triangle" : "sine";
-    osc.frequency.setValueAtTime(195 * detune, now);
-    osc.frequency.exponentialRampToValueAtTime(415 * detune, now + 0.65);
-    osc.frequency.linearRampToValueAtTime(360 * detune, now + 1.45);
-    osc.frequency.exponentialRampToValueAtTime(175 * detune, now + 2.35);
-
-    const filter = ctx.createBiquadFilter();
-    filter.type = "lowpass";
-    filter.frequency.value = 920;
-
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, now);
-    env.gain.linearRampToValueAtTime(idx === 0 ? 0.095 : 0.055, now + 0.35);
-    env.gain.setValueAtTime(idx === 0 ? 0.08 : 0.045, now + 1.35);
-    env.gain.exponentialRampToValueAtTime(0.0001, now + 2.38);
-
-    osc.connect(filter);
-    filter.connect(env);
-    env.connect(master);
-    env.connect(delay);
-    osc.start(now);
-    osc.stop(now + 2.45);
+function playNightCrickets(ctx: AudioContext, startDelay = 0.4): void {
+  const baseTime = ctx.currentTime + startDelay;
+  // Two gentle nocturnal cricket chirps offset cleanly in timing
+  [0, 0.95].forEach((offset, idx) => {
+    const t0 = baseTime + offset;
+    for (let pulse = 0; pulse < 4; pulse++) {
+      const pStart = t0 + pulse * 0.055;
+      const osc = ctx.createOscillator();
+      osc.type = "sine";
+      osc.frequency.value = idx === 0 ? 4320 : 4180;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, pStart);
+      g.gain.linearRampToValueAtTime(0.014, pStart + 0.012);
+      g.gain.exponentialRampToValueAtTime(0.0001, pStart + 0.042);
+      osc.connect(g);
+      g.connect(ctx.destination);
+      osc.start(pStart);
+      osc.stop(pStart + 0.048);
+    }
   });
 }
 
-export function playOwlHootAudio(): void {
+/**
+ * Physical-modeling formant timber-wolf howl:
+ * Glottal sawtooth larynx + chest sub-harmonic + breath turbulence + soft saturation
+ * routed through 3 parallel swept vocal-tract formants (F1/F2/F3) and forest echo.
+ */
+function playWolfHowlAudio(): void {
   const ctx = getNightAudio();
   if (!ctx) return;
+  const now = ctx.currentTime;
+  const dur = 3.2;
 
-  const now = ctx.currentTime + 0.03;
+  playColdNightWind(ctx, 4.0, 0.06);
+  playNightCrickets(ctx, 0.85);
+
   const master = ctx.createGain();
-  master.gain.value = 0.78;
+  master.gain.setValueAtTime(0.0001, now);
+  // Slow breath intake -> resonant chest rise -> long tapering midnight fade
+  master.gain.linearRampToValueAtTime(0.08, now + 0.28);
+  master.gain.linearRampToValueAtTime(0.24, now + 0.88);
+  master.gain.linearRampToValueAtTime(0.19, now + 1.95);
+  master.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+  // Nocturnal alleyway & distant pine canyon reflections
+  const wetGain = ctx.createGain();
+  wetGain.gain.value = 0.42;
+
+  const tap1 = ctx.createDelay(1.0);
+  tap1.delayTime.value = 0.24;
+  const tap2 = ctx.createDelay(1.0);
+  tap2.delayTime.value = 0.56;
+
+  const echoTone = ctx.createBiquadFilter();
+  echoTone.type = "lowpass";
+  echoTone.frequency.value = 920;
+
+  const echoFeedback = ctx.createGain();
+  echoFeedback.gain.value = 0.34;
+
   master.connect(ctx.destination);
+  master.connect(tap1);
+  tap1.connect(echoTone);
+  tap2.connect(echoTone);
+  echoTone.connect(echoFeedback);
+  echoFeedback.connect(tap2);
+  echoTone.connect(wetGain);
+  wetGain.connect(ctx.destination);
 
-  const delay = ctx.createDelay(0.5);
-  delay.delayTime.value = 0.22;
-  const damp = ctx.createBiquadFilter();
-  damp.type = "lowpass";
-  damp.frequency.value = 900;
-  const fb = ctx.createGain();
-  fb.gain.value = 0.28;
-  delay.connect(damp);
-  damp.connect(fb);
-  fb.connect(delay);
-  damp.connect(master);
+  // 1) Canine glottal fundamental (sawtooth gives dense natural harmonics)
+  const glottis = ctx.createOscillator();
+  glottis.type = "sawtooth";
+  glottis.frequency.setValueAtTime(148, now);
+  glottis.frequency.exponentialRampToValueAtTime(225, now + 0.36);
+  glottis.frequency.exponentialRampToValueAtTime(415, now + 0.86);
+  glottis.frequency.linearRampToValueAtTime(438, now + 1.18);
+  glottis.frequency.exponentialRampToValueAtTime(348, now + 2.05);
+  glottis.frequency.exponentialRampToValueAtTime(242, now + 2.72);
+  glottis.frequency.exponentialRampToValueAtTime(175, now + dur);
 
-  // Classic spooky nocturnal owl cadence: "Hooo... hoo-hoo... hooooooo"
-  const hoots = [
-    { start: 0.0, dur: 0.36, f0: 365, f1: 315, gain: 0.085 },
-    { start: 0.52, dur: 0.17, f0: 385, f1: 345, gain: 0.07 },
-    { start: 0.75, dur: 0.19, f0: 375, f1: 335, gain: 0.072 },
-    { start: 1.05, dur: 0.62, f0: 355, f1: 280, gain: 0.09 },
+  // Sub-harmonic chest rumble for throat depth
+  const chestGrowl = ctx.createOscillator();
+  chestGrowl.type = "triangle";
+  chestGrowl.frequency.setValueAtTime(74, now);
+  chestGrowl.frequency.exponentialRampToValueAtTime(112, now + 0.36);
+  chestGrowl.frequency.exponentialRampToValueAtTime(207, now + 0.86);
+  chestGrowl.frequency.exponentialRampToValueAtTime(174, now + 2.05);
+  chestGrowl.frequency.exponentialRampToValueAtTime(88, now + dur);
+
+  // Organic larynx pitch quiver (slow biological trembling rather than rigid vibrato)
+  const lfo = ctx.createOscillator();
+  lfo.frequency.value = 3.8;
+  const lfoDepth = ctx.createGain();
+  lfoDepth.gain.setValueAtTime(1.5, now);
+  lfoDepth.gain.linearRampToValueAtTime(6.5, now + 1.15);
+  lfoDepth.gain.linearRampToValueAtTime(3.0, now + dur);
+  lfo.connect(lfoDepth);
+  lfoDepth.connect(glottis.frequency);
+
+  // Breathy rushing airway turbulence (subtle aspirated gravel)
+  const breathSrc = ctx.createBufferSource();
+  breathSrc.buffer = createNoiseBuffer(ctx, dur + 0.1);
+  const breathBand = ctx.createBiquadFilter();
+  breathBand.type = "bandpass";
+  breathBand.frequency.setValueAtTime(1350, now);
+  breathBand.Q.value = 1.6;
+  const breathGain = ctx.createGain();
+  breathGain.gain.value = 0.22;
+  breathSrc.connect(breathBand);
+  breathBand.connect(breathGain);
+
+  // Soft vocal-fold saturation before the formant chamber
+  const glottalMix = ctx.createGain();
+  glottalMix.gain.value = 0.85;
+  const chestGain = ctx.createGain();
+  chestGain.gain.value = 0.32;
+  const shaper = ctx.createWaveShaper();
+  shaper.curve = getSoftClipCurve();
+
+  glottis.connect(glottalMix);
+  chestGrowl.connect(chestGain);
+  chestGain.connect(glottalMix);
+  breathGain.connect(glottalMix);
+  glottalMix.connect(shaper);
+
+  // 2) Parallel vocal-tract formants (snout/throat "ooooh -> aaaaah -> ooooh")
+  const formants = [
+    { fStart: 310, fPeak: 550, fEnd: 330, q: 5.2, gain: 0.72 },
+    { fStart: 720, fPeak: 1120, fEnd: 680, q: 6.4, gain: 0.44 },
+    { fStart: 1750, fPeak: 2120, fEnd: 1620, q: 4.5, gain: 0.16 },
   ];
 
-  for (const h of hoots) {
-    const t0 = now + h.start;
-    const t1 = t0 + h.dur;
-    const osc = ctx.createOscillator();
-    osc.type = "sine";
-    osc.frequency.setValueAtTime(h.f0, t0);
-    osc.frequency.exponentialRampToValueAtTime(h.f1, t1);
+  for (const fm of formants) {
+    const bp = ctx.createBiquadFilter();
+    bp.type = "bandpass";
+    bp.Q.value = fm.q;
+    bp.frequency.setValueAtTime(fm.fStart, now);
+    bp.frequency.exponentialRampToValueAtTime(fm.fPeak, now + 0.92);
+    bp.frequency.exponentialRampToValueAtTime(fm.fEnd, now + dur);
 
-    const env = ctx.createGain();
-    env.gain.setValueAtTime(0.0001, t0);
-    env.gain.linearRampToValueAtTime(h.gain, t0 + 0.06);
-    env.gain.exponentialRampToValueAtTime(0.0001, t1);
+    const fg = ctx.createGain();
+    fg.gain.value = fm.gain;
 
-    osc.connect(env);
-    env.connect(master);
-    env.connect(delay);
-    osc.start(t0);
-    osc.stop(t1 + 0.02);
+    shaper.connect(bp);
+    bp.connect(fg);
+    fg.connect(master);
   }
+
+  glottis.start(now);
+  chestGrowl.start(now);
+  lfo.start(now);
+  breathSrc.start(now);
+
+  glottis.stop(now + dur + 0.05);
+  chestGrowl.stop(now + dur + 0.05);
+  lfo.stop(now + dur + 0.05);
+  breathSrc.stop(now + dur + 0.05);
 }
 
 export function buildHorrorNight(
@@ -219,7 +303,13 @@ export function buildHorrorNight(
   );
   const mistPatches: { mesh: THREE.Mesh; baseX: number; phase: number }[] = [];
   const mistMat = trackMat(
-    new THREE.MeshBasicMaterial({ map: mistTex, transparent: true, depthWrite: false, opacity: 0.48, side: THREE.DoubleSide }),
+    new THREE.MeshBasicMaterial({
+      map: mistTex,
+      transparent: true,
+      depthWrite: false,
+      opacity: 0.48,
+      side: THREE.DoubleSide,
+    }),
   );
   [
     [-3.1, 0.14, -1.6],
@@ -234,217 +324,302 @@ export function buildHorrorNight(
     mistPatches.push({ mesh: m, baseX: mx, phase: idx * 1.6 });
   });
 
-  // Twisted dead night tree behind left-rear shop corner where the owl perches
+  // Twisted dead night tree framing the silhouette behind left-rear shop corner
   const deadBarkMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x15131a, roughness: 0.94 }));
   const trunkCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.95, 0, -2.05),
-    new THREE.Vector3(-2.82, 1.35, -1.85),
-    new THREE.Vector3(-2.62, 2.55, -1.68),
-    new THREE.Vector3(-2.45, 3.45, -1.52),
+    new THREE.Vector3(-3.35, 0, -2.25),
+    new THREE.Vector3(-3.18, 1.35, -2.02),
+    new THREE.Vector3(-2.98, 2.55, -1.84),
+    new THREE.Vector3(-2.78, 3.55, -1.68),
   ]);
   const treeTrunk = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(trunkCurve, 16, 0.11, 8, false)), deadBarkMat);
   treeTrunk.castShadow = true;
   horrorGroup.add(treeTrunk);
 
-  const owlPerchCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.62, 2.75, -1.66),
-    new THREE.Vector3(-2.46, 3.05, -1.48),
-    new THREE.Vector3(-2.22, 3.18, -1.35),
+  const rightBranchCurve = new THREE.CatmullRomCurve3([
+    new THREE.Vector3(-2.98, 2.75, -1.82),
+    new THREE.Vector3(-2.65, 3.12, -1.62),
+    new THREE.Vector3(-2.38, 3.25, -1.45),
   ]);
-  horrorGroup.add(new THREE.Mesh(trackGeo(new THREE.TubeGeometry(owlPerchCurve, 10, 0.042, 7, false)), deadBarkMat));
+  horrorGroup.add(new THREE.Mesh(trackGeo(new THREE.TubeGeometry(rightBranchCurve, 10, 0.036, 7, false)), deadBarkMat));
 
   const leftLimbCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(-2.75, 2.25, -1.75),
-    new THREE.Vector3(-3.35, 2.75, -1.62),
-    new THREE.Vector3(-3.75, 3.1, -1.48),
+    new THREE.Vector3(-3.1, 2.25, -1.9),
+    new THREE.Vector3(-3.68, 2.78, -1.75),
+    new THREE.Vector3(-4.08, 3.12, -1.62),
   ]);
-  horrorGroup.add(new THREE.Mesh(trackGeo(new THREE.TubeGeometry(leftLimbCurve, 10, 0.036, 7, false)), deadBarkMat));
+  horrorGroup.add(new THREE.Mesh(trackGeo(new THREE.TubeGeometry(leftLimbCurve, 10, 0.032, 7, false)), deadBarkMat));
 
-  // Eerie rim moonlight catching the wolf and owl behind the shop
-  const horrorRimLight = new THREE.PointLight(0x818cf8, 2.8, 6.5, 1.4);
-  horrorRimLight.position.set(-3.1, 2.4, -2.4);
+  // Moonlight rim catching the wolf fur behind the ramen stall
+  const horrorRimLight = new THREE.PointLight(0x94a3b8, 3.2, 6.8, 1.35);
+  horrorRimLight.position.set(-2.95, 2.35, -2.2);
   horrorGroup.add(horrorRimLight);
 
-  // Sitting wolf behind the shop left-rear corner
-  const wolfGroup = new THREE.Group();
-  wolfGroup.position.set(-2.95, 0, -1.45);
-  wolfGroup.rotation.y = 0.62;
+  // Realistic procedural canine fur coat & winter silver undercoat textures
+  const wolfFurTex = trackTex(
+    makeCanvasTexture(256, 256, (ctx) => {
+      const grad = ctx.createLinearGradient(0, 0, 0, 256);
+      grad.addColorStop(0, "#1c212c");
+      grad.addColorStop(0.55, "#2b3242");
+      grad.addColorStop(1, "#4b5568");
+      ctx.fillStyle = grad;
+      ctx.fillRect(0, 0, 256, 256);
 
-  const wolfFurMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x262936, roughness: 0.86 }));
-  const wolfBellyMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x475569, roughness: 0.85 }));
-  const wolfEyeMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0xfbbf24, emissive: 0xf59e0b, emissiveIntensity: 2.2 }),
+      // Thousands of layered fine guard hairs and silver highlights
+      for (let i = 0; i < 2400; i++) {
+        const x = (Math.sin(i * 12.9898) * 43758.5453) % 1;
+        const y = (Math.cos(i * 78.233) * 19341.123) % 1;
+        const px = Math.abs(x) * 256;
+        const py = Math.abs(y) * 256;
+        ctx.strokeStyle = i % 5 === 0 ? "rgba(186, 198, 218, 0.34)" : i % 2 === 0 ? "rgba(18, 22, 30, 0.55)" : "rgba(71, 85, 105, 0.45)";
+        ctx.lineWidth = i % 7 === 0 ? 1.4 : 0.9;
+        ctx.beginPath();
+        ctx.moveTo(px, py);
+        ctx.lineTo(px + ((i % 3) - 1) * 2.2, py + 7 + (i % 5));
+        ctx.stroke();
+      }
+    }),
   );
 
-  // Seated haunches & upright wolf chest
-  const haunch = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.28, 16, 14)), wolfFurMat);
-  haunch.scale.set(0.95, 0.92, 1.25);
-  haunch.position.set(0, 0.28, -0.18);
-  haunch.castShadow = true;
-  wolfGroup.add(haunch);
+  const wolfCoatMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: wolfFurTex,
+      bumpMap: wolfFurTex,
+      bumpScale: 0.022,
+      roughness: 0.88,
+      metalness: 0.04,
+    }),
+  );
+  const wolfRuffMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      map: wolfFurTex,
+      color: 0x7b889c,
+      bumpMap: wolfFurTex,
+      bumpScale: 0.028,
+      roughness: 0.86,
+    }),
+  );
+  const wolfDarkMaskMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x11151d, roughness: 0.84 }));
+  const wolfMuzzlePaleMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x9aa6b8, roughness: 0.82 }));
+  const wolfNoseMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x090b10, roughness: 0.16, metalness: 0.25 }));
+  const wolfInnerEarMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x64748b, roughness: 0.9 }));
+  const wolfEyeMat = trackMat(
+    new THREE.MeshStandardMaterial({
+      color: 0xf59e0b,
+      emissive: 0xd97706,
+      emissiveIntensity: 0.85,
+      roughness: 0.15,
+    }),
+  );
 
-  const chest = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.21, 0.42, 8, 14)), wolfFurMat);
-  chest.position.set(0, 0.56, 0.08);
-  chest.rotation.x = 0.42;
-  chest.castShadow = true;
-  wolfGroup.add(chest);
+  // Sculpted sitting grey timber wolf behind the left corner of the ramen shop
+  const wolfGroup = new THREE.Group();
+  wolfGroup.position.set(-2.82, 0, -1.35);
+  wolfGroup.rotation.y = 0.64;
 
-  const ruff = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.22, 14, 12)), wolfBellyMat);
-  ruff.scale.set(0.95, 1.15, 0.85);
-  ruff.position.set(0, 0.72, 0.18);
-  wolfGroup.add(ruff);
+  // Anatomical spine-to-ribcage lathe silhouette
+  const spinePoints = [
+    new THREE.Vector2(0.01, -0.34),
+    new THREE.Vector2(0.19, -0.26),
+    new THREE.Vector2(0.24, -0.1),
+    new THREE.Vector2(0.21, 0.08),
+    new THREE.Vector2(0.25, 0.26),
+    new THREE.Vector2(0.22, 0.42),
+    new THREE.Vector2(0.13, 0.54),
+    new THREE.Vector2(0.01, 0.58),
+  ];
+  const torsoMesh = new THREE.Mesh(trackGeo(new THREE.LatheGeometry(spinePoints, 18)), wolfCoatMat);
+  torsoMesh.scale.set(0.88, 1.0, 1.08);
+  torsoMesh.position.set(0, 0.36, -0.02);
+  torsoMesh.rotation.x = 0.48;
+  torsoMesh.castShadow = true;
+  wolfGroup.add(torsoMesh);
 
-  // Upright front legs & paws
-  [-0.12, 0.12].forEach((lx) => {
-    const leg = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.055, 0.042, 0.58, 10)), wolfFurMat);
-    leg.position.set(lx, 0.3, 0.24);
-    leg.castShadow = true;
-    wolfGroup.add(leg);
+  // Folded muscular hind thighs, tapered hocks & hind paws grounded cleanly
+  [-0.17, 0.17].forEach((side) => {
+    const thigh = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.11, 0.22, 8, 12)), wolfCoatMat);
+    thigh.scale.set(0.75, 1.0, 1.15);
+    thigh.position.set(side, 0.22, -0.14);
+    thigh.rotation.x = -0.78;
+    thigh.rotation.z = side > 0 ? -0.16 : 0.16;
+    thigh.castShadow = true;
+    wolfGroup.add(thigh);
 
-    const paw = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.06, 10, 8)), wolfFurMat);
-    paw.scale.set(0.9, 0.55, 1.35);
-    paw.position.set(lx, 0.035, 0.29);
-    wolfGroup.add(paw);
+    const hock = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.045, 0.22, 6, 10)), wolfCoatMat);
+    hock.position.set(side * 1.05, 0.06, -0.02);
+    hock.rotation.x = Math.PI / 2 - 0.14;
+    wolfGroup.add(hock);
+
+    // Sculpted 3-toe hind paw
+    for (let t = -1; t <= 1; t++) {
+      const toe = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.024, 8, 6)), wolfDarkMaskMat);
+      toe.scale.set(0.85, 0.65, 1.5);
+      toe.position.set(side * 1.05 + t * 0.022, 0.022, 0.12);
+      wolfGroup.add(toe);
+    }
   });
 
-  // Curled bushy wolf tail on street behind haunch
-  const tailCurve = new THREE.CatmullRomCurve3([
-    new THREE.Vector3(0, 0.18, -0.42),
-    new THREE.Vector3(0.22, 0.14, -0.48),
-    new THREE.Vector3(0.36, 0.18, -0.25),
-  ]);
-  const wolfTail = new THREE.Mesh(trackGeo(new THREE.TubeGeometry(tailCurve, 12, 0.065, 8, false)), wolfFurMat);
-  wolfGroup.add(wolfTail);
+  // Multi-tuft silver-ash neck collar & winter chest ruff
+  for (let i = 0; i < 6; i++) {
+    const angle = (i - 2.5) * 0.36;
+    const ruffTuft = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.11, 0.28, 7)), wolfRuffMat);
+    ruffTuft.position.set(Math.sin(angle) * 0.14, 0.64 - Math.abs(angle) * 0.06, 0.15 + Math.cos(angle) * 0.07);
+    ruffTuft.rotation.x = Math.PI - 0.42;
+    ruffTuft.rotation.z = -angle * 0.55;
+    wolfGroup.add(ruffTuft);
+  }
 
-  // Wolf head, muzzle, jaw & glowing amber predator eyes
+  // Sculpted forelimbs (shoulder scapula -> tapered forearm -> carpus -> splayed toes)
+  [-0.125, 0.125].forEach((side) => {
+    const forearm = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.062, 0.04, 0.58, 12)), wolfCoatMat);
+    forearm.position.set(side, 0.32, 0.23);
+    forearm.rotation.x = 0.08;
+    forearm.castShadow = true;
+    wolfGroup.add(forearm);
+
+    const metacarpal = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.036, 0.06, 6, 8)), wolfDarkMaskMat);
+    metacarpal.position.set(side, 0.055, 0.27);
+    metacarpal.rotation.x = 0.55;
+    wolfGroup.add(metacarpal);
+
+    for (let t = -1; t <= 1; t++) {
+      const toe = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.022, 8, 6)), wolfDarkMaskMat);
+      toe.scale.set(0.85, 0.68, 1.55);
+      toe.position.set(side + t * 0.022, 0.02, 0.32);
+      wolfGroup.add(toe);
+    }
+  });
+
+  // Articulated bushy tail composed of overlapping tapered fur segments along a curve
+  const wolfTailGroup = new THREE.Group();
+  wolfTailGroup.position.set(0, 0.16, -0.34);
+  wolfGroup.add(wolfTailGroup);
+  const tailSegments = [
+    { pos: [0.02, 0.0, -0.08], r: 0.062 },
+    { pos: [0.09, -0.02, -0.19], r: 0.078 },
+    { pos: [0.19, -0.03, -0.27], r: 0.084 },
+    { pos: [0.3, -0.02, -0.26], r: 0.068 },
+    { pos: [0.39, 0.0, -0.16], r: 0.042 },
+  ];
+  tailSegments.forEach((seg, idx) => {
+    const puff = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(seg.r, 10, 8)),
+      idx >= 3 ? wolfDarkMaskMat : wolfCoatMat,
+    );
+    puff.scale.set(0.95, 0.85, 1.45);
+    puff.position.set(seg.pos[0], seg.pos[1], seg.pos[2]);
+    wolfTailGroup.add(puff);
+  });
+
+  // Anatomical wolf skull pivot (rotates smoothly skyward when howling)
   const wolfHeadGroup = new THREE.Group();
-  wolfHeadGroup.position.set(0, 0.96, 0.26);
+  wolfHeadGroup.position.set(0, 0.92, 0.25);
   wolfGroup.add(wolfHeadGroup);
 
-  const wolfCranium = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.16, 16, 14)), wolfFurMat);
-  wolfCranium.scale.set(0.92, 0.9, 1.15);
+  const wolfCranium = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.155, 18, 14)), wolfCoatMat);
+  wolfCranium.scale.set(0.92, 0.88, 1.16);
   wolfHeadGroup.add(wolfCranium);
 
-  const snout = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.088, 0.24, 10)), wolfFurMat);
-  snout.rotation.x = Math.PI / 2;
-  snout.position.set(0, -0.02, 0.2);
-  wolfHeadGroup.add(snout);
+  // Cheekbone winter fur flares (creates iconic wide timber-wolf face diamond)
+  [-1, 1].forEach((side) => {
+    const cheek = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.085, 0.2, 6)), wolfRuffMat);
+    cheek.position.set(side * 0.115, -0.02, 0.02);
+    cheek.rotation.z = side * -1.15;
+    cheek.rotation.y = side * 0.35;
+    wolfHeadGroup.add(cheek);
+  });
 
-  const wolfJaw = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.09, 0.04, 0.18)), wolfFurMat);
-  wolfJaw.position.set(0, -0.07, 0.16);
+  // Sculpted upper muzzle bridge + pale whisker lip pads + glossy black nose leather
+  const muzzleProfile = [
+    new THREE.Vector2(0.01, 0),
+    new THREE.Vector2(0.042, 0.03),
+    new THREE.Vector2(0.064, 0.13),
+    new THREE.Vector2(0.084, 0.25),
+    new THREE.Vector2(0.01, 0.27),
+  ];
+  const upperSnout = new THREE.Mesh(trackGeo(new THREE.LatheGeometry(muzzleProfile, 12)), wolfCoatMat);
+  upperSnout.scale.set(0.94, 1.0, 0.82);
+  upperSnout.rotation.x = -Math.PI / 2 + 0.08;
+  upperSnout.position.set(0, -0.015, 0.33);
+  wolfHeadGroup.add(upperSnout);
+
+  const paleWhiskerPad = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.056, 10, 8)), wolfMuzzlePaleMat);
+  paleWhiskerPad.scale.set(1.06, 0.62, 1.65);
+  paleWhiskerPad.position.set(0, -0.038, 0.22);
+  wolfHeadGroup.add(paleWhiskerPad);
+
+  const wetNose = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.026, 10, 8)), wolfNoseMat);
+  wetNose.scale.set(1.15, 0.85, 0.9);
+  wetNose.position.set(0, -0.018, 0.345);
+  wolfHeadGroup.add(wetNose);
+
+  // Articulated lower mandible jaw
+  const wolfJaw = new THREE.Group();
+  wolfJaw.position.set(0, -0.048, 0.08);
   wolfHeadGroup.add(wolfJaw);
 
-  [-1, 1].forEach((side) => {
-    const ear = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.052, 0.15, 6)), wolfFurMat);
-    ear.position.set(side * 0.09, 0.16, -0.02);
-    ear.rotation.z = -side * 0.18;
-    wolfHeadGroup.add(ear);
+  const lowerMandible = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.038, 0.14, 6, 10)), wolfMuzzlePaleMat);
+  lowerMandible.scale.set(1.0, 1.0, 0.72);
+  lowerMandible.rotation.x = Math.PI / 2;
+  lowerMandible.position.set(0, -0.018, 0.12);
+  wolfJaw.add(lowerMandible);
 
-    const eye = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.022, 8, 8)), wolfEyeMat);
-    eye.position.set(side * 0.068, 0.035, 0.135);
+  // Tall concave pointed wolf ears (outer charcoal fur + recessed pale inner pinna)
+  [-0.088, 0.088].forEach((ex) => {
+    const earGroup = new THREE.Group();
+    earGroup.position.set(ex, 0.14, -0.02);
+    earGroup.rotation.z = ex < 0 ? 0.22 : -0.22;
+    earGroup.rotation.x = 0.14;
+
+    const earOuter = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.048, 0.17, 7)), wolfDarkMaskMat);
+    earOuter.scale.set(0.9, 1.0, 0.58);
+    earGroup.add(earOuter);
+
+    const earInner = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.03, 0.12, 6)), wolfInnerEarMat);
+    earInner.scale.set(0.85, 1.0, 0.45);
+    earInner.position.set(0, -0.01, 0.016);
+    earGroup.add(earInner);
+
+    wolfHeadGroup.add(earGroup);
+  });
+
+  // Recessed dark eye sockets with natural nocturnal amber glint
+  [-0.058, 0.058].forEach((ex) => {
+    const brow = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.028, 8, 6)), wolfDarkMaskMat);
+    brow.scale.set(1.25, 0.85, 1.15);
+    brow.position.set(ex, 0.036, 0.125);
+    wolfHeadGroup.add(brow);
+
+    const eye = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.016, 10, 8)), wolfEyeMat);
+    eye.position.set(ex, 0.028, 0.138);
     wolfHeadGroup.add(eye);
   });
 
   horrorGroup.add(wolfGroup);
 
-  // Night owl with glowing eyes perched on the dead branch
-  const owlGroup = new THREE.Group();
-  owlGroup.position.set(-2.34, 3.16, -1.4);
-  owlGroup.rotation.y = 0.55;
-
-  const owlFeatherMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x1e212d, roughness: 0.85 }));
-  const owlChestMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x3b3f54, roughness: 0.85 }));
-  const owlEyeMat = trackMat(
-    new THREE.MeshStandardMaterial({ color: 0xfef08a, emissive: 0xfacc15, emissiveIntensity: 2.2 }),
-  );
-  const darkBeakMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x0f172a, roughness: 0.4 }));
-
-  const owlBody = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.11, 0.14, 8, 14)), owlFeatherMat);
-  owlBody.position.y = 0.14;
-  owlBody.castShadow = true;
-  owlGroup.add(owlBody);
-
-  const owlChest = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.095, 12, 10)), owlChestMat);
-  owlChest.position.set(0, 0.13, 0.045);
-  owlGroup.add(owlChest);
-
-  [-1, 1].forEach((side) => {
-    const wing = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.08, 10, 10)), owlFeatherMat);
-    wing.scale.set(0.42, 1.35, 0.82);
-    wing.position.set(side * 0.1, 0.14, -0.01);
-    owlGroup.add(wing);
+  hotspots.push({
+    mesh: wolfGroup,
+    station: "overview",
+    title: "Midnight Timber Wolf — Click for realistic howl",
+    action: "wolf",
   });
 
-  const owlHead = new THREE.Group();
-  owlHead.position.set(0, 0.3, 0.01);
-  owlGroup.add(owlHead);
+  horrorGroup.visible = false;
 
-  const owlSkull = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.098, 14, 12)), owlFeatherMat);
-  owlHead.add(owlSkull);
-
-  const owlBeak = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.02, 0.05, 6)), darkBeakMat);
-  owlBeak.rotation.x = Math.PI / 2 + 0.35;
-  owlBeak.position.set(0, -0.015, 0.1);
-  owlHead.add(owlBeak);
-
-  [-1, 1].forEach((side) => {
-    const horn = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.024, 0.075, 6)), owlFeatherMat);
-    horn.position.set(side * 0.068, 0.095, 0.02);
-    horn.rotation.z = -side * 0.38;
-    owlHead.add(horn);
-
-    // Bright horror eye discs that pulse vividly when owl hoots
-    const eye = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.026, 10, 10)), owlEyeMat);
-    eye.position.set(side * 0.045, 0.015, 0.088);
-    owlHead.add(eye);
-  });
-
-  const owlEyeLight = new THREE.PointLight(0xfacc15, 1.8, 3.2, 1.6);
-  owlEyeLight.position.set(0, 0.32, 0.16);
-  owlGroup.add(owlEyeLight);
-
-  horrorGroup.add(owlGroup);
-
-  // Register interactive hotspots on the Wolf and Owl
-  [chest, wolfCranium, snout].forEach((m) => {
-    hotspots.push({
-      mesh: m,
-      station: "overview",
-      action: "wolf",
-      title: "Midnight Wolf · Click for Night Howl",
-    });
-  });
-
-  [owlBody, owlSkull].forEach((m) => {
-    hotspots.push({
-      mesh: m,
-      station: "overview",
-      action: "owl",
-      title: "Night Owl · Click for Spooky Hoot",
-    });
-  });
-
-  let active = true;
+  let active = false;
   let lastElapsed = 0;
   let howlUntil = 0;
-  let hootUntil = 0;
   let lastAmbienceCycle = -1;
 
   const howlWolf = () => {
     if (!active) return;
-    howlUntil = lastElapsed + 2.4;
+    howlUntil = lastElapsed + 3.2;
     playWolfHowlAudio();
-  };
-
-  const hootOwl = () => {
-    if (!active) return;
-    hootUntil = lastElapsed + 1.85;
-    playOwlHootAudio();
   };
 
   const playNightAmbience = () => {
     if (!active) return;
-    hootOwl();
+    howlWolf();
   };
 
   const setTheme = (theme: RoomTheme) => {
@@ -452,7 +627,6 @@ export function buildHorrorNight(
     horrorGroup.visible = active;
     if (!active) {
       howlUntil = 0;
-      hootUntil = 0;
       if (nightAudioCtx && nightAudioCtx.state === "running") {
         void nightAudioCtx.suspend().catch(() => undefined);
       }
@@ -465,46 +639,32 @@ export function buildHorrorNight(
 
     // Gentle midnight mist drift
     for (const m of mistPatches) {
-      m.mesh.position.x = m.baseX + Math.sin(elapsed * 0.28 + m.phase) * 0.45;
+      m.mesh.position.x = m.baseX + Math.sin(elapsed * 0.26 + m.phase) * 0.45;
     }
 
-    // Periodic spooky night sounds once Web Audio has been unlocked by a click
-    const cycleIdx = Math.floor(elapsed / 16);
-    if (cycleIdx !== lastAmbienceCycle && elapsed > 3) {
+    // Periodic midnight wolf howl once Web Audio is unlocked by user gesture
+    const cycleIdx = Math.floor(elapsed / 18);
+    if (cycleIdx !== lastAmbienceCycle && elapsed > 4) {
       lastAmbienceCycle = cycleIdx;
       if (nightAudioCtx && nightAudioCtx.state === "running") {
-        if (cycleIdx % 2 === 0) howlWolf();
-        else hootOwl();
+        howlWolf();
       }
     }
 
-    // Wolf breathing + moonward howling posture
+    // Wolf slow breathing, tail sway & skyward moon-howl posture
     const isHowling = elapsed < howlUntil;
+    wolfTailGroup.rotation.y = Math.sin(elapsed * 1.45) * 0.09;
     if (isHowling) {
-      wolfHeadGroup.rotation.x = -0.58 + Math.sin(elapsed * 5) * 0.05;
-      wolfJaw.rotation.x = 0.34;
-      wolfEyeMat.emissiveIntensity = 3.2;
+      wolfHeadGroup.rotation.x = -0.62 + Math.sin(elapsed * 3.8) * 0.04;
+      wolfJaw.rotation.x = 0.28;
+      wolfEyeMat.emissiveIntensity = 1.65;
     } else {
-      wolfHeadGroup.rotation.x = Math.sin(elapsed * 1.1) * 0.05;
+      wolfHeadGroup.rotation.x = Math.sin(elapsed * 0.9) * 0.045;
+      wolfHeadGroup.rotation.y = Math.sin(elapsed * 0.42) * 0.06;
       wolfJaw.rotation.x = 0;
-      wolfEyeMat.emissiveIntensity = 1.7 + Math.sin(elapsed * 2.4) * 0.35;
+      wolfEyeMat.emissiveIntensity = 0.72 + Math.sin(elapsed * 2.1) * 0.2;
     }
-    chest.scale.setScalar(1 + Math.sin(elapsed * 2.1) * 0.02);
-
-    // Owl head eerie swivel & glowing horror eyes pulse
-    const isHooting = elapsed < hootUntil;
-    owlHead.rotation.y = Math.sin(elapsed * 0.85) * 0.55;
-    if (isHooting) {
-      const pulse = 2.8 + Math.abs(Math.sin(elapsed * 10)) * 1.8;
-      owlEyeMat.emissiveIntensity = pulse;
-      owlEyeLight.intensity = 3.4;
-      owlHead.rotation.x = -0.14;
-    } else {
-      const idleGlow = 1.9 + Math.sin(elapsed * 3.1) * 0.7;
-      owlEyeMat.emissiveIntensity = idleGlow;
-      owlEyeLight.intensity = 1.3 + Math.sin(elapsed * 3.1) * 0.45;
-      owlHead.rotation.x = 0;
-    }
+    torsoMesh.scale.x = 0.88 + Math.sin(elapsed * 1.9) * 0.018;
   };
 
   const dispose = () => {
@@ -513,5 +673,5 @@ export function buildHorrorNight(
     }
   };
 
-  return { setTheme, howlWolf, hootOwl, playNightAmbience, update, dispose };
+  return { setTheme, howlWolf, playNightAmbience, update, dispose };
 }

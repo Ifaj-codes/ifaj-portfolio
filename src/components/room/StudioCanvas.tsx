@@ -182,8 +182,6 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         ramenShop.singBird();
       } else if (hit.action === "wolf") {
         ramenShop.howlWolf();
-      } else if (hit.action === "owl") {
-        ramenShop.hootOwl();
       } else if (hit.action === "fridge") {
         focusStation(hit.station, { fridgeFilter: hit.fridgeFilter ?? "All" });
       } else {
@@ -272,26 +270,36 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
 
   const isNight = roomTheme === "night";
   const glassStyle = isNight
-    ? { backgroundColor: "rgba(9, 11, 18, 0.72)", borderColor: "rgba(255, 255, 255, 0.14)", color: "#f8fafc" }
-    : { backgroundColor: "rgba(255, 253, 249, 0.85)", borderColor: "var(--border)", color: "var(--ink)" };
-  const subTextColor = isNight ? "rgba(203, 213, 225, 0.72)" : "var(--muted)";
+    ? {
+        backgroundColor: "rgba(9, 11, 18, 0.8)",
+        borderColor: "rgba(255, 255, 255, 0.16)",
+        color: "#f8fafc",
+      }
+    : {
+        backgroundColor: "rgba(255, 255, 255, 0.97)",
+        borderColor: "rgba(15, 23, 42, 0.18)",
+        color: "#0f172a",
+        boxShadow: "0 4px 14px rgba(15, 23, 42, 0.1)",
+      };
+  const subTextColor = isNight ? "rgba(203, 213, 225, 0.82)" : "#475569";
+  const blurClass = isNight ? "backdrop-blur-md" : "";
 
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
       <div ref={containerRef} className="h-full w-full" />
 
-      {/* Minimalist Smoked-Glass Top HUD */}
+      {/* Top HUD */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-5">
         <div
-          className="pointer-events-auto flex items-center gap-2.5 rounded-full border py-1.5 pr-3.5 pl-1.5 backdrop-blur-md"
+          className={`pointer-events-auto flex items-center gap-2.5 rounded-full border py-1.5 pr-3.5 pl-1.5 ${blurClass}`}
           style={glassStyle}
         >
           <span
             className="grid h-7 w-7 place-items-center rounded-full border font-mono text-[11px] font-semibold"
             style={{
-              backgroundColor: isNight ? "rgba(56, 189, 248, 0.14)" : "var(--surface)",
-              borderColor: isNight ? "rgba(56, 189, 248, 0.35)" : "var(--border-strong)",
-              color: isNight ? "#38bdf8" : "var(--ink)",
+              backgroundColor: isNight ? "rgba(56, 189, 248, 0.16)" : "#f1f5f9",
+              borderColor: isNight ? "rgba(56, 189, 248, 0.4)" : "#cbd5e1",
+              color: isNight ? "#38bdf8" : "#0f172a",
             }}
           >
             NI
@@ -308,7 +316,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
           <button
             type="button"
             onClick={() => onSwitch2D()}
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-md hover:opacity-85"
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium hover:opacity-85 ${blurClass}`}
             style={glassStyle}
           >
             <LayoutList className="h-3.5 w-3.5" /> 2D
@@ -316,7 +324,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
 
           <Link
             href="/cv"
-            className="inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium backdrop-blur-md hover:opacity-85"
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium hover:opacity-85 ${blurClass}`}
             style={glassStyle}
           >
             <FileText className="h-3.5 w-3.5" /> CV
@@ -334,7 +342,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
               }
             }}
             aria-label="Toggle 3D lighting mode"
-            className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border backdrop-blur-md hover:opacity-85"
+            className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border hover:opacity-85 ${blurClass}`}
             style={glassStyle}
           >
             {isNight ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
@@ -349,7 +357,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
           className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3"
         >
           <div
-            className="pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border p-1 shadow-lg backdrop-blur-md"
+            className={`pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border p-1 shadow-lg ${blurClass}`}
             style={glassStyle}
           >
             {(
@@ -378,8 +386,14 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                   }
                   className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-medium transition-colors"
                   style={{
-                    backgroundColor: active ? (isNight ? "#f8fafc" : "var(--ink)") : "transparent",
-                    color: active ? (isNight ? "#090b12" : "var(--bg)") : subTextColor,
+                    backgroundColor: active ? (isNight ? "#f8fafc" : "#0f172a") : "transparent",
+                    color: active
+                      ? isNight
+                        ? "#090b12"
+                        : "#ffffff"
+                      : isNight
+                        ? "rgba(226, 232, 240, 0.88)"
+                        : "#334155",
                   }}
                 >
                   {btn.id === "overview" && <RotateCcw className="h-3 w-3" />}

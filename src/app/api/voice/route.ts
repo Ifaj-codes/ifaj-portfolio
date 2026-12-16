@@ -1,21 +1,41 @@
 import { MsEdgeTTS, OUTPUT_FORMAT } from "msedge-tts";
 import { NextResponse } from "next/server";
 
-// Expressive UK butler voice for J.A.R.V.I.S. and crisp Irish tactical voice for F.R.I.D.A.Y.
+// Calm composed British butler cadence for J.A.R.V.I.S. and crisp Irish tactical cadence for F.R.I.D.A.Y.
 const VOICE_PROFILES = {
   jarvis: {
     en: "en-GB-RyanNeural",
     bn: "bn-BD-PradeepNeural",
-    pitch: "-6Hz",
-    rate: "+2%",
+    pitch: "-8Hz",
+    rate: "+1%",
   },
   friday: {
     en: "en-IE-EmilyNeural",
     bn: "bn-BD-NabanitaNeural",
-    pitch: "-3Hz",
-    rate: "+5%",
+    pitch: "-2Hz",
+    rate: "+6%",
   },
 } as const;
+
+function sanitizeSpeechText(raw: string): string {
+  const cleaned = raw
+    .replace(/https?:\/\/\S+/g, "")
+    .replace(/[*_`#>~|[\]()]/g, " ")
+    .replace(/&/g, " and ")
+    .replace(/</g, " ")
+    .replace(/>/g, " ")
+    .replace(/=/g, " equals ")
+    .replace(/\+/g, " plus ")
+    .replace(/["']/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+
+  if (cleaned.length <= 290) return cleaned;
+  const slice = cleaned.slice(0, 290);
+  const lastPeriod = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("! "), slice.lastIndexOf("? "));
+  if (lastPeriod > 120) return slice.slice(0, lastPeriod + 1).trim();
+  return slice.trim();
+}
 
 async function tryElevenLabs(text: string, speaker: "jarvis" | "friday"): Promise<ArrayBuffer | null> {
   const apiKey = process.env.ELEVENLABS_API_KEY;
@@ -78,16 +98,15 @@ async function synthesizeEdgeTts(voice: string, text: string, pitch: string, rat
 export async function POST(req: Request) {
   try {
     const body = (await req.json()) as { text?: string; speaker?: "jarvis" | "friday" };
-    const raw = (body.text ?? "").trim().slice(0, 600);
+    const raw = (body.text ?? "").trim().slice(0, 800);
     if (!raw) {
       return NextResponse.json({ error: "Empty text" }, { status: 400 });
     }
 
-    const cleanText = raw
-      .replace(/[*_`#>~]/g, "")
-      .replace(/https?:\/\/\S+/g, "")
-      .replace(/\s+/g, " ")
-      .trim();
+    const cleanText = sanitizeSpeechText(raw);
+    if (!cleanText) {
+      return NextResponse.json({ error: "Empty sanitized text" }, { status: 400 });
+    }
     const speaker = body.speaker === "friday" ? "friday" : "jarvis";
     const isBangla = /[\u0980-\u09FF]/.test(cleanText);
 
@@ -104,14 +123,16 @@ export async function POST(req: Request) {
     const profile = VOICE_PROFILES[speaker];
     const voice = isBangla ? profile.bn : profile.en;
 
-    // Retry once on transient Edge TTS socket drops
+    // Retry up to 2 times with brief backoff if Edge TTS closes transiently
     let audioBuffer: Buffer | null = null;
-    for (let attempt = 0; attempt < 2; attempt++) {
+    for (let attempt = 0; attempt < 3; attempt++) {
       try {
         audioBuffer = await synthesizeEdgeTts(voice, cleanText, profile.pitch, profile.rate);
         break;
       } catch {
-        // Retry once
+        if (attempt < 2) {
+          await new Promise((r) => setTimeout(r, 120));
+        }
       }
     }
 

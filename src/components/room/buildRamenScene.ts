@@ -57,7 +57,7 @@ export interface InteractiveHotspot {
   mesh: THREE.Object3D;
   station: StationId;
   title: string;
-  action: "os" | "chat" | "bird" | "fridge" | "wolf" | "owl";
+  action: "os" | "chat" | "bird" | "fridge" | "wolf";
   osTab?: "about" | "projects" | "stack" | "education" | "credentials" | "contact";
   fridgeFilter?: "All" | "Projects" | "Frontend" | "Backend";
   speaker?: AnimeCharacter;
@@ -70,7 +70,6 @@ export interface RamenSceneHandle {
   setTalkingSpeaker: (speaker: AnimeCharacter | null) => void;
   singBird: () => void;
   howlWolf: () => void;
-  hootOwl: () => void;
   playNightAmbience: () => void;
   update: (elapsed: number, delta: number) => void;
   dispose: () => void;
@@ -1577,7 +1576,6 @@ export function buildRamenScene(): RamenSceneHandle {
     setTalkingSpeaker,
     singBird: winterBird.sing,
     howlWolf: horrorNight.howlWolf,
-    hootOwl: horrorNight.hootOwl,
     playNightAmbience: horrorNight.playNightAmbience,
     update,
     dispose,

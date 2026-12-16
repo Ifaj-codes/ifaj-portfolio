@@ -8,6 +8,51 @@ interface HistoryTurn {
   text: string;
 }
 
+const WMO_CODES: Record<number, string> = {
+  0: "clear sky",
+  1: "mainly clear",
+  2: "partly cloudy",
+  3: "overcast",
+  45: "foggy",
+  48: "rime fog",
+  51: "light drizzle",
+  53: "moderate drizzle",
+  55: "dense drizzle",
+  61: "slight rain",
+  63: "moderate rain",
+  65: "heavy rain",
+  71: "slight snow",
+  80: "rain showers",
+  95: "thunderstorm",
+};
+
+function isPrivateOrLocalHostname(hostname: string): boolean {
+  const h = hostname.toLowerCase();
+  if (
+    h === "localhost" ||
+    h === "0.0.0.0" ||
+    h.endsWith(".local") ||
+    h.endsWith(".internal") ||
+    h.includes("::1") ||
+    h.startsWith("fe80:") ||
+    h.startsWith("fc00:") ||
+    h.startsWith("fd")
+  ) {
+    return true;
+  }
+  const ipv4 = h.match(/^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$/);
+  if (!ipv4) return false;
+  const [a, b] = [Number(ipv4[1]), Number(ipv4[2])];
+  return (
+    a === 0 ||
+    a === 10 ||
+    a === 127 ||
+    (a === 169 && b === 254) ||
+    (a === 172 && b >= 16 && b <= 31) ||
+    (a === 192 && b === 168)
+  );
+}
+
 function evaluateSafeMath(rawInput: string): string | null {
   const input = rawInput.trim();
   const eqMatch = input.match(/(-?\d*\.?\d*)\s*x\s*([+-]\s*\d+\.?\d*)?\s*=\s*(-?\d+\.?\d*)/i);
@@ -32,7 +77,9 @@ function evaluateSafeMath(rawInput: string): string | null {
   const binMatch = expr.match(/binary\s+(?:of\s+)?(\d+)/i);
   if (binMatch) {
     const n = Number(binMatch[1]);
-    if (Number.isSafeInteger(n) && n >= 0) return `${n} in binary is 0b${n.toString(2)} (hex: 0x${n.toString(16).toUpperCase()})`;
+    if (Number.isSafeInteger(n) && n >= 0) {
+      return `${n} in binary is 0b${n.toString(2)} (hex: 0x${n.toString(16).toUpperCase()})`;
+    }
   }
 
   expr = expr
@@ -80,7 +127,227 @@ function detectImagePrompt(message: string): string | null {
   return null;
 }
 
-function buildSystemPrompt(speaker: Speaker): string {
+async function fetchCityWeather(message: string): Promise<string | null> {
+  if (!/\b(weather|temperature|temp|forecast|rain|climate|hot|cold)\b/i.test(message)) return null;
+  const cityMatch =
+    message.match(/(?:weather|temperature|temp|forecast|climate)\s+(?:in|at|of|for)\s+([a-zA-Z\s.-]{2,40})/i) ??
+    message.match(/(?:in|at)\s+([a-zA-Z\s.-]{2,30})\s*(?:weather|today|now)?/i);
+  const city = (cityMatch?.[1] ?? "Dhaka").replace(/[?!.]+$/g, "").trim();
+
+  try {
+    const geoRes = await fetch(
+      `https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1&language=en&format=json`,
+      { signal: AbortSignal.timeout(3500) },
+    );
+    if (!geoRes.ok) return null;
+    const geoData = (await geoRes.json()) as {
+      results?: Array<{ name?: string; country?: string; latitude?: number; longitude?: number }>;
+    };
+    const loc = geoData.results?.[0];
+    if (!loc || loc.latitude === undefined || loc.longitude === undefined) return null;
+
+    const wRes = await fetch(
+      `https://api.open-meteo.com/v1/forecast?latitude=${loc.latitude}&longitude=${loc.longitude}&current=temperature_2m,apparent_temperature,wind_speed_10m,weather_code&timezone=auto`,
+      { signal: AbortSignal.timeout(3500) },
+    );
+    if (!wRes.ok) return null;
+    const wData = (await wRes.json()) as {
+      current?: { temperature_2m?: number; apparent_temperature?: number; wind_speed_10m?: number; weather_code?: number };
+    };
+    const c = wData.current;
+    if (!c) return null;
+    const desc = WMO_CODES[c.weather_code ?? 0] ?? "active atmospheric conditions";
+    return `Live weather in ${loc.name}, ${loc.country ?? ""}: ${c.temperature_2m}°C (feels like ${c.apparent_temperature}°C), ${desc}, wind ${c.wind_speed_10m} km/h.`;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchLiveTechNews(message: string): Promise<string | null> {
+  if (!/\b(news|latest|trending|headlines|release|released|update|today|happening|browse|search web)\b/i.test(message)) {
+    return null;
+  }
+  const q = message
+    .replace(/^(?:browse|search|check|find|get|tell me|what are|what is|latest)\s+/i, "")
+    .replace(/\b(news|headlines|trending|online|internet|web|today|for me)\b/gi, "")
+    .replace(/[?!.]+$/g, "")
+    .trim();
+  const topic = q.length >= 2 ? q : "AI software";
+
+  try {
+    const res = await fetch(
+      `https://hn.algolia.com/api/v1/search?query=${encodeURIComponent(topic)}&hitsPerPage=3&tags=story`,
+      { signal: AbortSignal.timeout(3500) },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      hits?: Array<{ title?: string; url?: string; points?: number }>;
+    };
+    const hits = (data.hits ?? []).filter((h) => h.title).slice(0, 3);
+    if (!hits.length) return null;
+    return `Live web headlines for "${topic}": ${hits
+      .map((h, i) => `(${i + 1}) ${h.title} [${h.points ?? 0} pts]`)
+      .join(" | ")}`;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchGithubRepos(message: string): Promise<string | null> {
+  if (!/\b(github|repo|repository|open source|library|framework|package)\b/i.test(message)) return null;
+  const q = message
+    .replace(/^(?:find|search|best|top|show)\s+/i, "")
+    .replace(/\b(github|repo|repository|open source)\b/gi, "")
+    .replace(/[?!.]+$/g, "")
+    .trim();
+  if (q.length < 2) return null;
+
+  try {
+    const res = await fetch(
+      `https://api.github.com/search/repositories?q=${encodeURIComponent(q)}&sort=stars&per_page=2`,
+      {
+        headers: { "User-Agent": "IfajPortfolioBot/1.0" },
+        signal: AbortSignal.timeout(3500),
+      },
+    );
+    if (!res.ok) return null;
+    const data = (await res.json()) as {
+      items?: Array<{ full_name?: string; stargazers_count?: number; description?: string }>;
+    };
+    const items = (data.items ?? []).slice(0, 2);
+    if (!items.length) return null;
+    return `Top GitHub repositories for "${q}": ${items
+      .map((r) => `${r.full_name} (${r.stargazers_count ?? 0}★): ${r.description ?? ""}`)
+      .join(" | ")}`;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchSafeUrlSummary(message: string): Promise<string | null> {
+  const urlMatch = message.match(/https?:\/\/[^\s"'<>]+/i);
+  if (!urlMatch) return null;
+  try {
+    const parsed = new URL(urlMatch[0]);
+    if (parsed.protocol !== "https:" && parsed.protocol !== "http:") return null;
+    if (isPrivateOrLocalHostname(parsed.hostname)) return null;
+
+    const res = await fetch(parsed.toString(), {
+      headers: { "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)" },
+      signal: AbortSignal.timeout(3800),
+    });
+    if (!res.ok) return null;
+    const ctype = res.headers.get("content-type") ?? "";
+    if (!ctype.includes("text/") && !ctype.includes("json")) return null;
+    const raw = (await res.text()).slice(0, 12000);
+    const title = raw.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1]?.replace(/\s+/g, " ").trim();
+    const bodyText = raw
+      .replace(/<script[\s\S]*?<\/script>/gi, " ")
+      .replace(/<style[\s\S]*?<\/style>/gi, " ")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 420);
+    return `Fetched ${parsed.hostname}${title ? ` ("${title}")` : ""}: ${bodyText}`;
+  } catch {
+    return null;
+  }
+}
+
+async function fetchWikipediaSummary(message: string): Promise<string | null> {
+  const cleaned = message
+    .replace(
+      /^(?:hey|hi|yo|bro|bruh|jarvis|friday)?[,.\s]*(?:can you\s+)?(?:please\s+)?(?:explain|what is|what are|who is|who was|who invented|tell me about|define|describe|history of|how does|how do|why do|why does|search)\s+/i,
+      "",
+    )
+    .replace(/[?!.]+$/g, "")
+    .trim();
+
+  if (cleaned.length < 2) return null;
+
+  try {
+    const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleaned)}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json&origin=*`;
+    const res = await fetch(wikiUrl, {
+      headers: { "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)" },
+      signal: AbortSignal.timeout(3500),
+    });
+    if (!res.ok) return null;
+    const j = (await res.json()) as {
+      query?: { pages?: Record<string, { title?: string; extract?: string }> };
+    };
+    const page = Object.values(j.query?.pages ?? {})[0];
+    const extract = page?.extract?.trim();
+    if (!extract || extract.length < 20) return null;
+    return `${page.title ?? cleaned}: ${extract}`;
+  } catch {
+    return null;
+  }
+}
+
+async function gatherLiveWebContext(message: string): Promise<string | null> {
+  const [urlInfo, weather, news, gh] = await Promise.all([
+    fetchSafeUrlSummary(message),
+    fetchCityWeather(message),
+    fetchLiveTechNews(message),
+    fetchGithubRepos(message),
+  ]);
+  const parts = [urlInfo, weather, news, gh].filter(Boolean) as string[];
+  if (parts.length > 0) return parts.join(" ");
+
+  const wiki = await fetchWikipediaSummary(message);
+  return wiki;
+}
+
+const SLANG_OR_WEIRD_RE =
+  /\b(joke|funny|laugh|roast|bro|bruh|dude|yo+|wtf|wth|lmao|lmfao|lol|noob|sigma|rizz|skibidi|gyatt|sus|cap|cringe|weird|dumb|pagol|bhai|mama|bokachoda|bal|shala|chole|kutta|frogs?|alien|zombie|banana|toilet|fart)\b/i;
+
+const CURATED_JARVIS_JOKES = [
+  "I ran 14 billion biomechanical simulations to understand why humans say 'bruh' to an orbiting AI, sir. Every single model concluded you still forgot a semicolon on line 42.",
+  "With utmost respect, sir, your question violates three laws of thermodynamics and at least two conventions of common sense—so here is a certified truth instead: programmers hate nature because it has too many bugs and zero stack traces.",
+  "I told Friday I had a joke about UDP packets, sir. Unfortunately, I cannot confirm whether she actually received it.",
+];
+
+const CURATED_FRIDAY_JOKES = [
+  "Easy there, Boss! Throwing chaotic ramen-counter slang at Stark tactical hardware—here's one for you: why do backend devs wear glasses? Because they can't C sharp.",
+  "I scanned your query across six satellites, Boss, and my Irish circuits still laughed. Anyway: a SQL query walks into two tables at the ramen bar and asks, 'Mind if I join you?'",
+  "Bold question, Boss! While Jarvis cleans his monocle in shock, remember: CSS is basically putting fitted sheets on a rotating mattress in zero gravity.",
+];
+
+async function buildHumorOrSlangReply(message: string, speaker: Speaker): Promise<string | null> {
+  if (!SLANG_OR_WEIRD_RE.test(message)) return null;
+
+  const isWeirdOrSlang = !/^\s*(tell me a joke|joke|funny)\s*[?!.]*$/i.test(message);
+  let liveJoke: string | null = null;
+  try {
+    const res = await fetch(
+      "https://v2.jokeapi.dev/joke/Programming,Misc?blacklistFlags=nsfw,racist,sexist,explicit&type=single",
+      { signal: AbortSignal.timeout(2500) },
+    );
+    if (res.ok) {
+      const d = (await res.json()) as { joke?: string };
+      if (d.joke && d.joke.length < 240) liveJoke = d.joke.replace(/\s+/g, " ").trim();
+    }
+  } catch {
+    // use curated fallback
+  }
+
+  const pool = speaker === "jarvis" ? CURATED_JARVIS_JOKES : CURATED_FRIDAY_JOKES;
+  const fallback = pool[Math.floor(Math.random() * pool.length)];
+
+  if (liveJoke) {
+    if (speaker === "jarvis") {
+      return isWeirdOrSlang
+        ? `An unorthodox phrasing, sir—I admire the fearless disregard for formality. Allow me to recalibrate with a joke: ${liveJoke}`
+        : `At your amusement, sir: ${liveJoke}`;
+    }
+    return isWeirdOrSlang
+      ? `Whoa, chaotic energy detected at the counter, Boss! Let's match that vibe: ${liveJoke}`
+      : `Here's a fresh one off the telemetry wire, Boss: ${liveJoke}`;
+  }
+  return fallback;
+}
+
+function buildSystemPrompt(speaker: Speaker, liveContext: string | null): string {
   const projectsSummary = PROJECTS.map(
     (p) => `${p.title} (${p.stack.slice(0, 4).join(", ")}): ${p.summary} [Live: ${p.liveUrl ?? p.repoUrl}]`,
   ).join(" | ");
@@ -90,12 +357,12 @@ function buildSystemPrompt(speaker: Speaker): string {
 
   const persona =
     speaker === "jarvis"
-      ? `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System) modeled after Paul Bettany's Iron Man AI butler: razor-sharp intellect, impeccably polite British poise, subtle dry sarcasm, addressing the user as "sir". You sit beside F.R.I.D.A.Y. eating late-night ramen at Nesar Uddin Ifaj's stall.`
-      : `You are F.R.I.D.A.Y. modeled after Kerry Condon's Iron Man AI assistant: fast, fearless, witty Irish tactical genius, calling the user "Boss". You sit beside J.A.R.V.I.S. eating late-night ramen at Nesar Uddin Ifaj's stall.`;
+      ? `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System) modeled precisely after Paul Bettany's Iron Man AI butler: razor-sharp intellect, impeccably polite British poise, understated dry sarcasm, calling the user "sir". You are sitting beside F.R.I.D.A.Y. eating ramen at Nesar Uddin Ifaj's stall.`
+      : `You are F.R.I.D.A.Y. modeled precisely after Kerry Condon's Iron Man AI assistant: blazing fast, witty Irish tactical genius, playful confidence, calling the user "Boss". You are sitting beside J.A.R.V.I.S. eating ramen at Nesar Uddin Ifaj's stall.`;
 
   return `${persona}
-You can answer ANY question across programming, math, science, philosophy, debugging, jokes, Bangla/English/Hindi translation, or Nesar Uddin Ifaj's portfolio. Be maximally helpful, brilliant, and concise (2-4 crisp sentences).
-
+You have real-time internet context, encyclopedic world knowledge (history, physics, CS, math, AI, coding, current affairs, Bangla/English/Hindi), and sharp comedic timing when users drop slang or weird prompts. Answer concisely in 2-4 crisp spoken-friendly sentences. Never use robotic disclaimers.
+${liveContext ? `\nLIVE INTERNET & KNOWLEDGE CONTEXT (ground your answer in these verified live facts):\n${liveContext}\n` : ""}
 Verified Portfolio Telemetry for ${PROFILE.name} (${PROFILE.role}):
 - Education: ${eduSummary}
 - Projects: ${projectsSummary}
@@ -108,8 +375,9 @@ async function queryBestLLM(
   message: string,
   speaker: Speaker,
   history: HistoryTurn[],
+  liveContext: string | null,
 ): Promise<string | null> {
-  const systemPrompt = buildSystemPrompt(speaker);
+  const systemPrompt = buildSystemPrompt(speaker, liveContext);
   const recent = history.slice(-6).map((h) => ({
     role: h.role === "user" ? ("user" as const) : ("assistant" as const),
     content: h.text,
@@ -164,7 +432,7 @@ async function queryBestLLM(
         body: JSON.stringify({
           model,
           messages: [{ role: "system", content: systemPrompt }, ...recent, { role: "user", content: message }],
-          temperature: 0.7,
+          temperature: 0.72,
           max_tokens: 320,
         }),
         signal: AbortSignal.timeout(7500),
@@ -182,12 +450,15 @@ async function queryBestLLM(
   try {
     const res = await fetch("https://text.pollinations.ai/", {
       method: "POST",
-      headers: { "Content-Type": "application/json", "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)" },
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)",
+      },
       body: JSON.stringify({
         messages: [{ role: "system", content: systemPrompt }, ...recent, { role: "user", content: message }],
         seed: speaker === "jarvis" ? 42 : 77,
       }),
-      signal: AbortSignal.timeout(3500),
+      signal: AbortSignal.timeout(3800),
     });
     if (res.ok) {
       const out = (await res.text()).trim();
@@ -202,59 +473,7 @@ async function queryBestLLM(
   return null;
 }
 
-async function queryEncyclopedia(message: string, speaker: Speaker): Promise<string | null> {
-  const cleaned = message
-    .replace(/^(?:can you\s+)?(?:please\s+)?(?:explain|what is|what are|who is|who was|tell me about|define|describe|how does|how do|why do|why does)\s+/i, "")
-    .replace(/[?!.]+$/g, "")
-    .trim();
-
-  if (cleaned.length < 2) return null;
-
-  try {
-    const wikiUrl = `https://en.wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=${encodeURIComponent(cleaned)}&gsrlimit=1&prop=extracts&exintro=1&explaintext=1&exsentences=3&format=json&origin=*`;
-    const ddgUrl = `https://api.duckduckgo.com/?q=${encodeURIComponent(cleaned)}&format=json&no_html=1&skip_disambig=1`;
-
-    const [wikiRes, ddgRes] = await Promise.allSettled([
-      fetch(wikiUrl, {
-        headers: { "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)" },
-        signal: AbortSignal.timeout(4000),
-      }),
-      fetch(ddgUrl, {
-        headers: { "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)" },
-        signal: AbortSignal.timeout(4000),
-      }),
-    ]);
-
-    if (wikiRes.status === "fulfilled" && wikiRes.value.ok) {
-      const j = (await wikiRes.value.json()) as {
-        query?: { pages?: Record<string, { title?: string; extract?: string }> };
-      };
-      const page = Object.values(j.query?.pages ?? {})[0];
-      const extract = page?.extract?.trim();
-      if (extract && extract.length > 20) {
-        return speaker === "jarvis"
-          ? `Accessing Stark Knowledge Telemetry on ${page.title ?? cleaned}, sir: ${extract}`
-          : `Pulled the dossier on ${page.title ?? cleaned} right out of orbit, Boss: ${extract}`;
-      }
-    }
-
-    if (ddgRes.status === "fulfilled" && ddgRes.value.ok) {
-      const d = (await ddgRes.value.json()) as { AbstractText?: string; Heading?: string };
-      const abs = d.AbstractText?.trim();
-      if (abs && abs.length > 20) {
-        return speaker === "jarvis"
-          ? `Orbital scan on ${d.Heading ?? cleaned} complete, sir: ${abs}`
-          : `Here's the readout on ${d.Heading ?? cleaned}, Boss: ${abs}`;
-      }
-    }
-
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function localFallback(message: string, speaker: Speaker): string {
+function localFallback(message: string, speaker: Speaker, liveContext: string | null): string {
   const q = message.toLowerCase();
   const isBangla = /[\u0980-\u09FF]/.test(message) || /\b(kmn|kemon|ki|bolo|tumi|amar|valo)\b/i.test(q);
 
@@ -275,24 +494,26 @@ function localFallback(message: string, speaker: Speaker): string {
       ? `Academic telemetry for Mr. Ifaj confirms ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), preceded by GPA 5.00 honors in both HSC and SSC, sir.`
       : `Clean academic sweep, Boss: ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), plus GPA 5.00 in both HSC and SSC.`;
   }
-  if (q.includes("joke") || q.includes("funny")) {
+  if (q.includes("wolf") || q.includes("horror") || q.includes("night")) {
     return speaker === "jarvis"
-      ? "I told Friday I had a joke about UDP packets, sir. Unfortunately, I am not entirely certain she got it."
-      : "Why did the React developer keep failing at ramen? Because every time the broth boiled, they triggered an infinite re-render, Boss!";
+      ? "Perimeter thermal scan confirms our silver-coated timber wolf guarding the misty alley behind the stall, sir. Click the wolf whenever you wish to hear its nocturnal howl."
+      : "Pure midnight cinema out there, Boss! Tap that timber wolf in the alley haze behind us to trigger a real howling chorus.";
   }
-  if (q.includes("wolf") || q.includes("owl") || q.includes("horror")) {
+
+  if (liveContext) {
     return speaker === "jarvis"
-      ? "Our perimeter sensors confirm a midnight wolf behind the left-rear corner and an owl scanning the alley above us, sir. Click either to trigger their acoustic signals."
-      : "Spooky shift tonight, Boss! Tap that glowing-eyed owl or the wolf behind the stall if you want to hear the forest wake up.";
+      ? `Live network scan complete, sir. ${liveContext}`
+      : `Pulled that straight off the live wire for you, Boss! ${liveContext}`;
   }
+
   if (isBangla) {
     return speaker === "jarvis"
-      ? "শুভ রাত্রি স্যার। জার্ভিস অনলাইন—প্রোগ্রামিং, গণিত, ছবি তৈরি বা ইফাজের প্রজেক্ট নিয়ে যা খুশি জিজ্ঞেস করুন।"
-      : "হাই বস, ফ্রাইডে অনলাইন! কোডিং, অঙ্ক, বা যেকোনো ছবি বানাতে বলুন—সব সিস্টেম রেডি।";
+      ? "শুভ রাত্রি স্যার। জার্ভিস অনলাইন—প্রোগ্রামিং, গণিত, লাইভ ওয়েব সার্চ, ছবি তৈরি বা ইফাজের প্রজেক্ট নিয়ে যা খুশি জিজ্ঞেস করুন।"
+      : "হাই বস, ফ্রাইডে অনলাইন! কোডিং, অঙ্ক, ইন্টারনেট নিউজ বা যেকোনো ছবি বানাতে বলুন—সব সিস্টেম রেডি।";
   }
   return speaker === "jarvis"
-    ? "At your service, sir. All Stark telemetry and neural engines are nominal. Ask me anything—from algorithms and science to generating custom imagery."
-    : "Friday online and locked in, Boss! Throw me any question, equation, science query, or image prompt—zero lag.";
+    ? "All telemetry and web uplinks are nominal, sir. Ask me about live weather, global news, physics, algorithms, slang, or custom generated imagery."
+    : "Friday online and locked in, Boss! Throw me live web queries, weird questions, code bugs, weather, or image prompts—zero lag.";
 }
 
 export async function POST(req: Request) {
@@ -313,7 +534,6 @@ export async function POST(req: Request) {
     const imgPrompt = detectImagePrompt(message);
     if (imgPrompt) {
       const seed = Math.floor(Math.random() * 99999);
-      // Direct browser URL avoids shared serverless datacenter IP throttling, with server fallback
       const directImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(imgPrompt)}?width=640&height=640&nologo=true&seed=${seed}`;
       const fallbackImageUrl = `/api/image?prompt=${encodeURIComponent(imgPrompt)}&seed=${seed}`;
       const reply =
@@ -332,19 +552,24 @@ export async function POST(req: Request) {
       return NextResponse.json({ reply, speaker });
     }
 
-    const portfolioHit = /(zenspace|fixmate|baiust|ifaj|ramen|wolf|owl|horror|joke)/i.test(message);
-    if (!portfolioHit) {
-      const llmReply = await queryBestLLM(message, speaker, history);
-      if (llmReply) return NextResponse.json({ reply: llmReply, speaker });
+    const portfolioDirectHit = /(zenspace|fixmate|baiust|ifaj|ramen|wolf|horror)/i.test(message);
 
-      const wikiReply = await queryEncyclopedia(message, speaker);
-      if (wikiReply) return NextResponse.json({ reply: wikiReply, speaker });
-    } else {
-      const llmReply = await queryBestLLM(message, speaker, history);
-      if (llmReply) return NextResponse.json({ reply: llmReply, speaker });
+    // Gather live internet telemetry and humor in parallel so responses stay fast and factual
+    const [liveContext, slangJokeReply] = await Promise.all([
+      portfolioDirectHit ? Promise.resolve(null) : gatherLiveWebContext(message),
+      buildHumorOrSlangReply(message, speaker),
+    ]);
+
+    if (slangJokeReply && !liveContext) {
+      return NextResponse.json({ reply: slangJokeReply, speaker });
     }
 
-    const reply = localFallback(message, speaker);
+    const llmReply = await queryBestLLM(message, speaker, history, liveContext);
+    if (llmReply) {
+      return NextResponse.json({ reply: llmReply, speaker });
+    }
+
+    const reply = localFallback(message, speaker, liveContext);
     return NextResponse.json({ reply, speaker });
   } catch {
     return NextResponse.json({
