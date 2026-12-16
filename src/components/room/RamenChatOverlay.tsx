@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { ArrowLeft, Download, ImagePlus, Send, Volume2, VolumeX, X } from "lucide-react";
+import { ArrowLeft, Check, Download, ImagePlus, Play, Send, Square, Volume2, VolumeX, X } from "lucide-react";
 import type { AnimeCharacter } from "./buildRamenScene";
+import { WOLF_SOUNDS, getSelectedWolfId, setSelectedWolfId, type WolfSoundOption } from "@/data/wolfSounds";
 
 let turnSeq = 0;
 function nextTurnId(prefix: string): string {
@@ -101,6 +102,7 @@ interface ChatTurn {
   imageUrl?: string;
   fallbackImageUrl?: string;
   imagePrompt?: string;
+  showWolfSelector?: boolean;
 }
 
 interface RamenChatOverlayProps {
@@ -112,6 +114,7 @@ interface RamenChatOverlayProps {
 }
 
 const PROMPTS = [
+  "Wolf sounds",
   "What is ZenSpace?",
   "Weather in Dhaka",
   "Latest AI news",
@@ -180,11 +183,23 @@ export function RamenChatOverlay({
   const [busy, setBusy] = useState(false);
   const [muted, setMuted] = useState(false);
   const [talkingWho, setTalkingWho] = useState<AnimeCharacter | null>(null);
+  const [selectedWolf, setSelectedWolf] = useState<string>(() => getSelectedWolfId());
+  const [previewingWolf, setPreviewingWolf] = useState<string | null>(null);
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const wolfAudioRef = useRef<HTMLAudioElement | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
+  const stopWolfPreview = () => {
+    if (wolfAudioRef.current) {
+      wolfAudioRef.current.pause();
+      wolfAudioRef.current = null;
+    }
+    setPreviewingWolf(null);
+  };
+
   const stopAudio = () => {
+    stopWolfPreview();
     if (audioRef.current) {
       audioRef.current.pause();
       audioRef.current = null;
@@ -194,6 +209,28 @@ export function RamenChatOverlay({
     }
     setTalkingWho(null);
     onTalkingChange(null);
+  };
+
+  const previewWolfSound = (item: WolfSoundOption) => {
+    if (previewingWolf === item.id) {
+      stopWolfPreview();
+      return;
+    }
+    stopAudio();
+    if (typeof Audio === "undefined") return;
+    const wolfAudio = new Audio(item.src);
+    wolfAudio.volume = 0.88;
+    wolfAudioRef.current = wolfAudio;
+    setPreviewingWolf(item.id);
+    wolfAudio.onended = () => setPreviewingWolf(null);
+    wolfAudio.onerror = () => setPreviewingWolf(null);
+    void wolfAudio.play().catch(() => setPreviewingWolf(null));
+  };
+
+  const selectWolfSound = (item: WolfSoundOption) => {
+    const saved = setSelectedWolfId(item.id);
+    setSelectedWolf(saved.id);
+    previewWolfSound(saved);
   };
 
   const handleClose = () => {
@@ -315,6 +352,7 @@ export function RamenChatOverlay({
         imageUrl?: string;
         fallbackImageUrl?: string;
         imagePrompt?: string;
+        showWolfSelector?: boolean;
       };
       const replyText = data.reply ?? "Hold on, let me check Stark telemetry, sir.";
       const replySpeaker = data.speaker ?? speaker;
@@ -328,6 +366,7 @@ export function RamenChatOverlay({
           imageUrl: data.imageUrl,
           fallbackImageUrl: data.fallbackImageUrl,
           imagePrompt: data.imagePrompt,
+          showWolfSelector: Boolean(data.showWolfSelector),
         },
       ]);
       void speakText(replyText, replySpeaker);
@@ -453,6 +492,51 @@ export function RamenChatOverlay({
                     </div>
                   )}
                   <p className="whitespace-pre-wrap">{t.text}</p>
+                  {t.showWolfSelector && (
+                    <div className="mt-2.5 space-y-1.5 rounded-xl border border-white/15 bg-black/40 p-2">
+                      {WOLF_SOUNDS.map((w) => {
+                        const isPlaying = previewingWolf === w.id;
+                        const isActive = selectedWolf === w.id;
+                        return (
+                          <div
+                            key={w.id}
+                            className="flex items-center justify-between gap-2 rounded-lg border px-2 py-1.5 transition-colors"
+                            style={{
+                              backgroundColor: isActive ? "rgba(56, 189, 248, 0.14)" : "rgba(255, 255, 255, 0.03)",
+                              borderColor: isActive ? "rgba(56, 189, 248, 0.5)" : "rgba(255, 255, 255, 0.08)",
+                            }}
+                          >
+                            <button
+                              type="button"
+                              onClick={() => previewWolfSound(w)}
+                              aria-label={isPlaying ? `Stop ${w.title}` : `Play ${w.title}`}
+                              className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-slate-100 hover:bg-white/20"
+                            >
+                              {isPlaying ? <Square className="h-3 w-3" /> : <Play className="h-3 w-3" />}
+                            </button>
+                            <div className="min-w-0 flex-1">
+                              <p className="truncate text-[11px] font-semibold text-slate-100">{w.title}</p>
+                              <p className="truncate font-mono text-[9.5px] text-slate-400">
+                                {w.subtitle} · {w.duration}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => selectWolfSound(w)}
+                              className="inline-flex shrink-0 items-center gap-1 rounded-md px-2 py-1 font-mono text-[10px] font-semibold transition-colors"
+                              style={{
+                                backgroundColor: isActive ? "#0284c7" : "rgba(255, 255, 255, 0.12)",
+                                color: "#ffffff",
+                              }}
+                            >
+                              {isActive && <Check className="h-3 w-3" />}
+                              {isActive ? "Active" : "Select"}
+                            </button>
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
                   {t.imageUrl && (
                     <div className="mt-2 overflow-hidden rounded-lg border border-white/15 bg-black/40">
                       {/* eslint-disable-next-line @next/next/no-img-element */}

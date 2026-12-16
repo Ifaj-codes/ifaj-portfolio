@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { getSelectedWolfSound } from "@/data/wolfSounds";
 import type { InteractiveHotspot, RoomTheme } from "./buildRamenScene";
 
 export interface NightTrackers {
@@ -108,14 +109,21 @@ function playNightCrickets(ctx: AudioContext, startDelay = 0.4): void {
   });
 }
 
+let wolfSampleAudio: HTMLAudioElement | null = null;
+
+function stopWolfSampleAudio(): void {
+  if (wolfSampleAudio) {
+    wolfSampleAudio.pause();
+    wolfSampleAudio = null;
+  }
+}
+
 /**
- * Physical-modeling formant timber-wolf howl:
+ * Physical-modeling formant timber-wolf howl fallback when audio files cannot decode:
  * Glottal sawtooth larynx + chest sub-harmonic + breath turbulence + soft saturation
  * routed through 3 parallel swept vocal-tract formants (F1/F2/F3) and forest echo.
  */
-function playWolfHowlAudio(): void {
-  const ctx = getNightAudio();
-  if (!ctx) return;
+function playSynthesizedWolfHowl(ctx: AudioContext): void {
   const now = ctx.currentTime;
   const dur = 3.2;
 
@@ -243,6 +251,31 @@ function playWolfHowlAudio(): void {
   chestGrowl.stop(now + dur + 0.05);
   lfo.stop(now + dur + 0.05);
   breathSrc.stop(now + dur + 0.05);
+}
+
+/**
+ * Plays the user's selected real field-recorded timber wolf audio clip layered over cold night wind & crickets,
+ * automatically falling back to physical-modeling formant synthesis if browser audio is blocked.
+ */
+function playWolfHowlAudio(): void {
+  const ctx = getNightAudio();
+  if (ctx) {
+    playColdNightWind(ctx, 4.2, 0.055);
+    playNightCrickets(ctx, 0.9);
+  }
+
+  stopWolfSampleAudio();
+  if (typeof Audio !== "undefined") {
+    const picked = getSelectedWolfSound();
+    const audio = new Audio(picked.src);
+    audio.volume = 0.85;
+    wolfSampleAudio = audio;
+    void audio.play().catch(() => {
+      if (ctx) playSynthesizedWolfHowl(ctx);
+    });
+    return;
+  }
+  if (ctx) playSynthesizedWolfHowl(ctx);
 }
 
 export function buildHorrorNight(
@@ -619,7 +652,7 @@ export function buildHorrorNight(
 
   const howlWolf = () => {
     if (!active) return;
-    howlUntil = lastElapsed + 3.2;
+    howlUntil = lastElapsed + 4.4;
     playWolfHowlAudio();
   };
 
@@ -633,6 +666,7 @@ export function buildHorrorNight(
     horrorGroup.visible = active;
     if (!active) {
       howlUntil = 0;
+      stopWolfSampleAudio();
       if (nightAudioCtx && nightAudioCtx.state === "running") {
         void nightAudioCtx.suspend().catch(() => undefined);
       }
@@ -674,6 +708,7 @@ export function buildHorrorNight(
   };
 
   const dispose = () => {
+    stopWolfSampleAudio();
     if (nightAudioCtx && nightAudioCtx.state === "running") {
       void nightAudioCtx.suspend().catch(() => undefined);
     }

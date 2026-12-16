@@ -552,6 +552,14 @@ export async function POST(req: Request) {
       return NextResponse.json({ reply, speaker });
     }
 
+    if (/\b(wolf\s*(sound|sounds|howl|howls|audio|voice|clip|clips)|hear\s*(the\s*|a\s*)?wolf|select\s*(a\s*)?wolf|pick\s*(a\s*)?wolf)\b/i.test(message)) {
+      const reply =
+        speaker === "jarvis"
+          ? "I have isolated four genuine field-recorded timber wolf vocalizations, sir. Preview any track below and click Select to assign it to the wolf guarding our alley."
+          : "Queued up four real wild wolf recordings for you, Boss! Hit play on each one below and lock in your favorite for the night alley.";
+      return NextResponse.json({ reply, speaker, showWolfSelector: true });
+    }
+
     const portfolioDirectHit = /(zenspace|fixmate|baiust|ifaj|ramen|wolf|horror)/i.test(message);
 
     // Gather live internet telemetry and humor in parallel so responses stay fast and factual

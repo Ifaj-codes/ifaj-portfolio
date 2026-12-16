@@ -351,6 +351,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
             type="button"
             onClick={() => {
               const nextTheme = roomTheme === "night" ? "day" : "night";
+              setHoverLabel(null);
               setRoomTheme(nextTheme);
               if (nextTheme === "day") {
                 setTimeout(() => handleRef.current?.singBird(), 60);
