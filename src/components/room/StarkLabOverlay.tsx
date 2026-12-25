@@ -1018,7 +1018,7 @@ export function StarkLabOverlay({
             className="shrink-0 border-t p-3"
             style={{ backgroundColor: "rgba(255,255,255,0.025)", borderColor: "rgba(255,255,255,0.1)" }}
           >
-            <div className="mb-2.5 flex gap-1.5 overflow-x-auto pb-0.5 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+            <div className="mb-2.5 flex flex-wrap gap-1.5">
               {QUICK_PROMPTS[speaker].map((q) => (
                 <button
                   key={q}

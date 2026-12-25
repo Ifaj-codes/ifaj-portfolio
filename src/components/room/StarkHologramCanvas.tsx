@@ -122,39 +122,44 @@ const FRAGMENT_SHADER = `
     vec2 finalUv = clamp(uv - gazeZoneL - gazeZoneR, 0.002, 0.998);
 
     vec4 tex = texture2D(uMap, finalUv);
-    vec3 col = tex.rgb;
+    // Gentle midtone/shadow lift so eye sockets, dark hair & tailored collar keep lifelike depth
+    vec3 col = pow(tex.rgb, vec3(0.88)) * 1.06;
+
+    // Bright natural corneal catchlights inside irises (hidden when eyes blink shut)
+    float glintL = smoothstep(0.0055, 0.0, length(vUv - (uLeftEye + vec2(-0.005, 0.004))));
+    float glintR = smoothstep(0.0055, 0.0, length(vUv - (uRightEye + vec2(-0.005, 0.004))));
+    col += vec3(0.85, 0.94, 1.0) * max(glintL, glintR) * (1.0 - eyeBlinkWeight) * 0.35;
 
     // Eyelid shadow crease during blink
-    col = mix(col, col * vec3(0.72, 0.68, 0.7), eyeBlinkWeight * 0.65);
+    col = mix(col, col * vec3(0.75, 0.71, 0.72), eyeBlinkWeight * 0.75);
 
     // Parted oral cavity shadow when speaking (authentic photographic mouth depth)
     vec2 openDelta = (vUv - vec2(uMouth.x, uMouth.y - uMouthOpen * 0.005)) / vec2(0.036 + uMouthOpen * 0.01, 0.004 + uMouthOpen * 0.018);
     float aperture = smoothstep(1.0, 0.28, dot(openDelta, openDelta)) * smoothstep(0.08, 0.35, uMouthOpen);
     col = mix(col, vec3(0.035, 0.025, 0.04), aperture * 0.92);
 
-    // Key out pitch-black background cleanly + smooth oval & chest base fade
-    float luma = dot(col, vec3(0.299, 0.587, 0.114));
-    float keyAlpha = smoothstep(0.018, 0.11, luma);
-    float sideFade = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
-    float bottomFade = smoothstep(0.0, 0.2, vUv.y);
-    float topFade = smoothstep(1.0, 0.9, vUv.y);
+    // Preserve full tailored coat & shoulders (key only pitch-black backdrop above shoulder line)
+    float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
+    float shoulderHalfW = mix(0.46, 0.18, smoothstep(0.02, 0.48, vUv.y));
+    float insideTorso = step(vUv.y, 0.44) * smoothstep(shoulderHalfW + 0.05, shoulderHalfW - 0.04, abs(vUv.x - 0.5));
+    float keyAlpha = max(smoothstep(0.015, 0.044, luma), insideTorso);
+    float sideFade = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
+    float bottomFade = smoothstep(0.0, 0.07, vUv.y);
+    float topFade = smoothstep(1.0, 0.94, vUv.y);
 
-    // Subtle Stark Fresnel rim highlight + ultra-fine projection scanlines
-    float scan = 0.955 + 0.045 * sin(vUv.y * 360.0 + uTime * 3.8);
+    // Clean studio skin fidelity with subtle outer-edge optical sheen
+    float scan = 0.986 + 0.014 * sin(vUv.y * 320.0 + uTime * 3.2);
     vec3 holoTint = mix(uPrimary, uAccent, smoothstep(0.2, 0.85, vUv.y));
-    float edgeHighlight = pow(clamp(vRim, 0.0, 1.0), 2.2) * (0.28 + 0.22 * uMouthOpen);
+    float edgeHighlight = pow(clamp(vRim, 0.0, 1.0), 3.0) * (0.14 + 0.12 * uMouthOpen);
 
     // State-reactive projection beam
     float beam = 0.0;
     if (abs(uStateCode - 2.0) < 0.2) {
-      // THINKING vertical laser telemetry sweep
       float sweepY = fract(uTime * 0.65);
-      beam = smoothstep(0.07, 0.0, abs(vUv.y - sweepY)) * 0.45;
+      beam = smoothstep(0.06, 0.0, abs(vUv.y - sweepY)) * 0.28;
     } else if (abs(uStateCode - 1.0) < 0.2) {
-      // LISTENING rhythmic sonar glow
-      beam = (0.12 + 0.1 * sin(uTime * 5.0)) * edgeHighlight;
+      beam = (0.08 + 0.08 * sin(uTime * 5.0)) * edgeHighlight;
     } else if (abs(uStateCode - 4.0) < 0.2) {
-      // ERROR crimson diagnostic tint
       holoTint = vec3(0.95, 0.25, 0.35);
       edgeHighlight *= 1.8;
     }
@@ -213,7 +218,7 @@ export function StarkHologramCanvas({
 
     const scene = new THREE.Scene();
     const camera = new THREE.PerspectiveCamera(34, width / height, 0.1, 40);
-    camera.position.set(0, 0.12, 4.15);
+    camera.position.set(0, 0.02, 4.45);
 
     // Load both photorealistic bust textures cleanly up front for zero-lag switching
     const loadedTextures = texturesRef.current;
@@ -226,31 +231,21 @@ export function StarkHologramCanvas({
       loadedTextures[p] = tex;
     });
 
-    // Stark Industries dual-personality 3D AI Core + Audio Spectrum
+    // Stark Industries dual-personality 3D AI Core strictly behind human bust
     const coreGroup = new THREE.Group();
-    coreGroup.position.set(0, 0.08, -0.75);
+    coreGroup.position.set(0, 0.06, -1.35);
     scene.add(coreGroup);
 
-    const ringGeoA = new THREE.TorusGeometry(1.18, 0.011, 10, 96);
-    const ringMatA = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.45 });
+    const ringGeoA = new THREE.TorusGeometry(1.36, 0.009, 10, 96);
+    const ringMatA = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.28 });
     const ringA = new THREE.Mesh(ringGeoA, ringMatA);
     coreGroup.add(ringA);
 
-    const ringGeoB = new THREE.TorusGeometry(1.42, 0.008, 8, 112);
-    const ringMatB = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.28 });
+    const ringGeoB = new THREE.TorusGeometry(1.62, 0.007, 8, 112);
+    const ringMatB = new THREE.MeshBasicMaterial({ color: 0x0ea5e9, transparent: true, opacity: 0.18 });
     const ringB = new THREE.Mesh(ringGeoB, ringMatB);
     ringB.rotation.x = 0.45;
     coreGroup.add(ringB);
-
-    const latticeGeo = new THREE.IcosahedronGeometry(1.02, 1);
-    const latticeMat = new THREE.MeshBasicMaterial({
-      color: 0x38bdf8,
-      wireframe: true,
-      transparent: true,
-      opacity: 0.12,
-    });
-    const lattice = new THREE.Mesh(latticeGeo, latticeMat);
-    coreGroup.add(lattice);
 
     // Circular 48-bar real-time frequency waveform around hologram core
     const barCount = 48;
@@ -292,7 +287,7 @@ export function StarkHologramCanvas({
     });
     const plinthRing = new THREE.Mesh(plinthRingGeo, plinthRingMat);
     plinthRing.rotation.x = -Math.PI / 2;
-    plinthRing.position.set(0, -1.04, 0.12);
+    plinthRing.position.set(0, -1.24, 0.12);
     scene.add(plinthRing);
 
     // Live Animated Photorealistic Hologram Bust Mesh
@@ -319,9 +314,9 @@ export function StarkHologramCanvas({
     });
     materialRef.current = holoMat;
 
-    const bustGeo = new THREE.PlaneGeometry(2.18, 2.18, 28, 28);
+    const bustGeo = new THREE.PlaneGeometry(2.58, 2.58, 32, 32);
     const bustMesh = new THREE.Mesh(bustGeo, holoMat);
-    bustMesh.position.set(0, 0.02, 0.15);
+    bustMesh.position.set(0, -0.06, 0.26);
     scene.add(bustMesh);
 
     const onPointerMove = (e: PointerEvent) => {
@@ -416,7 +411,6 @@ export function StarkHologramCanvas({
       const speedMult = curState === "thinking" ? 3.2 : curState === "speaking" ? 1.8 : curState === "listening" ? 1.4 : 0.7;
       ringMatA.color.set(curState === "error" ? "#f43f5e" : cfg.primaryHex);
       ringMatB.color.set(curState === "error" ? "#fb7185" : cfg.accentHex);
-      latticeMat.color.set(cfg.primaryHex);
       barMat.color.set(curState === "listening" ? cfg.accentHex : cfg.primaryHex);
       pMat.color.set(cfg.primaryHex);
       plinthRingMat.color.set(curState === "error" ? "#f43f5e" : cfg.primaryHex);
@@ -425,13 +419,11 @@ export function StarkHologramCanvas({
       ringA.rotation.x = curPersona === "jarvis" ? Math.sin(t * 0.4) * 0.22 : 0.48 + Math.sin(t * 0.5) * 0.25;
       ringB.rotation.y = -t * 0.34 * speedMult;
       ringB.rotation.z = curPersona === "friday" ? t * 0.22 : Math.cos(t * 0.3) * 0.3;
-      lattice.rotation.y = t * 0.25 * speedMult;
-      lattice.rotation.x = Math.sin(t * 0.3) * 0.2;
 
       // Subtle living head motion & torso posture response
-      bustMesh.rotation.y = pointerRef.current.x * 0.06 + Math.sin(t * 0.65) * 0.025;
-      bustMesh.rotation.x = -pointerRef.current.y * 0.04 + (curState === "listening" ? 0.035 : 0);
-      bustMesh.position.y = 0.02 + Math.sin(t * 1.45) * 0.015;
+      bustMesh.rotation.y = pointerRef.current.x * 0.065 + Math.sin(t * 0.65) * 0.028;
+      bustMesh.rotation.x = -pointerRef.current.y * 0.045 + (curState === "listening" ? 0.035 : 0);
+      bustMesh.position.y = -0.06 + Math.sin(t * 1.45) * 0.015;
 
       // Animate 48 circular spectrum bars from real mic/speech FFT or idle harmonic wave
       spectrumGroup.rotation.z = curPersona === "jarvis" ? t * 0.06 : -t * 0.12;
@@ -472,8 +464,6 @@ export function StarkHologramCanvas({
       ringMatA.dispose();
       ringGeoB.dispose();
       ringMatB.dispose();
-      latticeGeo.dispose();
-      latticeMat.dispose();
       barGeo.dispose();
       barMat.dispose();
       pGeo.dispose();

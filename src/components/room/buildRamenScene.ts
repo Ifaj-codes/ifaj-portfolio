@@ -303,13 +303,16 @@ function createHoloPortraitMaterial(
       uniform float uBoost;
       varying vec2 vUv;
       void main() {
-        vec3 col = texture2D(uMap, vUv).rgb;
-        float luma = dot(col, vec3(0.299, 0.587, 0.114));
-        float key = smoothstep(0.02, 0.12, luma);
-        float edgeX = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
-        float edgeY = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
-        vec3 tinted = col * 0.92 + uRim * (0.28 * uBoost) * (1.0 - luma * 0.35);
-        gl_FragColor = vec4(tinted, clamp(key * edgeX * edgeY * 0.92, 0.0, 1.0));
+        vec3 raw = texture2D(uMap, vUv).rgb;
+        vec3 col = pow(raw, vec3(0.9)) * 1.05;
+        float luma = dot(raw, vec3(0.299, 0.587, 0.114));
+        float shoulderHalfW = mix(0.46, 0.18, smoothstep(0.02, 0.48, vUv.y));
+        float insideTorso = step(vUv.y, 0.44) * smoothstep(shoulderHalfW + 0.05, shoulderHalfW - 0.04, abs(vUv.x - 0.5));
+        float key = max(smoothstep(0.015, 0.045, luma), insideTorso);
+        float edgeX = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
+        float edgeY = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.94, vUv.y);
+        vec3 tinted = col + uRim * (0.12 * uBoost) * pow(abs(vUv.x - 0.5) * 2.0, 2.5);
+        gl_FragColor = vec4(tinted, clamp(key * edgeX * edgeY * 0.96, 0.0, 1.0));
       }
     `,
   });
@@ -904,27 +907,27 @@ export function buildRamenScene(): RamenSceneHandle {
     beamCone.position.y = 1.06;
     root.add(beamCone);
 
-    // Rotating Dual Gyro Rings & Wireframe Lattice Core
+    // Rotating Dual Gyro Rings Strictly Behind Bust
     const corePivot = new THREE.Group();
-    corePivot.position.set(0, 1.18, -0.04);
+    corePivot.position.set(0, 1.18, -0.2);
     root.add(corePivot);
 
     const ringA = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(0.26, 0.008, 8, 36)),
-      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.65 })),
+      trackGeo(new THREE.TorusGeometry(0.28, 0.007, 8, 36)),
+      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.45 })),
     );
     corePivot.add(ringA);
 
     const ringB = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(0.31, 0.006, 8, 40)),
-      trackMat(new THREE.MeshBasicMaterial({ color: secondaryHex, transparent: true, opacity: 0.45 })),
+      trackGeo(new THREE.TorusGeometry(0.34, 0.005, 8, 40)),
+      trackMat(new THREE.MeshBasicMaterial({ color: secondaryHex, transparent: true, opacity: 0.3 })),
     );
     ringB.rotation.x = 0.72;
     corePivot.add(ringB);
 
     const core = new THREE.Mesh(
-      trackGeo(new THREE.IcosahedronGeometry(0.14, 1)),
-      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, wireframe: true, transparent: true, opacity: 0.25 })),
+      trackGeo(new THREE.RingGeometry(0.18, 0.2, 24)),
+      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, side: THREE.DoubleSide, transparent: true, opacity: 0.25 })),
     );
     corePivot.add(core);
 
@@ -934,8 +937,8 @@ export function buildRamenScene(): RamenSceneHandle {
     );
     portraitTex.colorSpace = THREE.SRGBColorSpace;
     const holoMat = createHoloPortraitMaterial(portraitTex, accentHex, materials);
-    const holoPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.46, 0.46)), holoMat);
-    holoPlane.position.set(0, 1.18, 0.06);
+    const holoPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.54, 0.54)), holoMat);
+    holoPlane.position.set(0, 1.15, 0.06);
     root.add(holoPlane);
 
     // Minimalist Stark AI Projection Badge
