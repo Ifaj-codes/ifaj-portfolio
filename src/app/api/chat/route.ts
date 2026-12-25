@@ -354,10 +354,9 @@ async function queryBestLLM(
   liveContext: string | null,
 ): Promise<LlmResult | null> {
   const systemPrompt = buildSystemPrompt(speaker, liveContext);
-  // Preserve clear attribution across JARVIS <-> FRIDAY personality switches
   const recent = history.slice(-12).map((h) => ({
     role: h.role === "user" ? ("user" as const) : ("assistant" as const),
-    content: h.role === "user" ? h.text : `[${h.role.toUpperCase()}]: ${h.text}`,
+    content: h.text,
   }));
 
   const anthropicKey = process.env.ANTHROPIC_API_KEY;
@@ -638,8 +637,9 @@ export async function POST(req: Request) {
 
     const llmResult = await queryBestLLM(message, speaker, history, liveContext);
     if (llmResult) {
+      const cleanReply = llmResult.text.replace(/^\[?(?:J\.A\.R\.V\.I\.S\.|F\.R\.I\.D\.A\.Y\.|JARVIS|FRIDAY)\]?:\s*/i, "").trim();
       return NextResponse.json({
-        reply: llmResult.text,
+        reply: cleanReply,
         speaker,
         provider: llmResult.provider,
         liveContextUsed: Boolean(liveContext),
