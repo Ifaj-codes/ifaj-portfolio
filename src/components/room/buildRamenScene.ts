@@ -306,8 +306,8 @@ function createHoloPortraitMaterial(
         vec3 raw = texture2D(uMap, vUv).rgb;
         vec3 col = pow(raw, vec3(0.9)) * 1.05;
         float luma = dot(raw, vec3(0.299, 0.587, 0.114));
-        float shoulderHalfW = mix(0.46, 0.18, smoothstep(0.02, 0.48, vUv.y));
-        float insideTorso = step(vUv.y, 0.44) * smoothstep(shoulderHalfW + 0.05, shoulderHalfW - 0.04, abs(vUv.x - 0.5));
+        float shoulderHalfW = mix(0.46, 0.16, smoothstep(0.02, 0.46, vUv.y));
+        float insideTorso = smoothstep(0.46, 0.3, vUv.y) * smoothstep(shoulderHalfW + 0.06, shoulderHalfW - 0.04, abs(vUv.x - 0.5));
         float key = max(smoothstep(0.015, 0.045, luma), insideTorso);
         float edgeX = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
         float edgeY = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.94, vUv.y);

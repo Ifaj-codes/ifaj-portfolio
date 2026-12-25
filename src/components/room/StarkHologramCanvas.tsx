@@ -140,8 +140,8 @@ const FRAGMENT_SHADER = `
 
     // Preserve full tailored coat & shoulders (key only pitch-black backdrop above shoulder line)
     float luma = dot(tex.rgb, vec3(0.299, 0.587, 0.114));
-    float shoulderHalfW = mix(0.46, 0.18, smoothstep(0.02, 0.48, vUv.y));
-    float insideTorso = step(vUv.y, 0.44) * smoothstep(shoulderHalfW + 0.05, shoulderHalfW - 0.04, abs(vUv.x - 0.5));
+    float shoulderHalfW = mix(0.46, 0.16, smoothstep(0.02, 0.46, vUv.y));
+    float insideTorso = smoothstep(0.46, 0.3, vUv.y) * smoothstep(shoulderHalfW + 0.06, shoulderHalfW - 0.04, abs(vUv.x - 0.5));
     float keyAlpha = max(smoothstep(0.015, 0.044, luma), insideTorso);
     float sideFade = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
     float bottomFade = smoothstep(0.0, 0.07, vUv.y);
