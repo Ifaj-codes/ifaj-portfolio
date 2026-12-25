@@ -275,49 +275,138 @@ function createNorenClothTex(glyph: string, label: string, bg: string, accent: s
   });
 }
 
-// Replaced legacy cartoon face painter with sleek Stark hologram emitter shaders.
-function createHoloPortraitMaterial(
-  tex: THREE.Texture,
-  rimHex: number,
-  materials: THREE.Material[],
-): THREE.ShaderMaterial {
-  const mat = new THREE.ShaderMaterial({
-    transparent: true,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-    uniforms: {
-      uMap: { value: tex },
-      uRim: { value: new THREE.Color(rimHex) },
-      uBoost: { value: 1.0 },
-    },
-    vertexShader: `
-      varying vec2 vUv;
-      void main() {
-        vUv = uv;
-        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
-      }
-    `,
-    fragmentShader: `
-      uniform sampler2D uMap;
-      uniform vec3 uRim;
-      uniform float uBoost;
-      varying vec2 vUv;
-      void main() {
-        vec3 raw = texture2D(uMap, vUv).rgb;
-        vec3 col = pow(raw, vec3(0.9)) * 1.05;
-        float luma = dot(raw, vec3(0.299, 0.587, 0.114));
-        float shoulderHalfW = mix(0.46, 0.16, smoothstep(0.02, 0.46, vUv.y));
-        float insideTorso = smoothstep(0.46, 0.3, vUv.y) * smoothstep(shoulderHalfW + 0.06, shoulderHalfW - 0.04, abs(vUv.x - 0.5));
-        float key = max(smoothstep(0.015, 0.045, luma), insideTorso);
-        float edgeX = smoothstep(0.0, 0.06, vUv.x) * smoothstep(1.0, 0.94, vUv.x);
-        float edgeY = smoothstep(0.0, 0.08, vUv.y) * smoothstep(1.0, 0.94, vUv.y);
-        vec3 tinted = col + uRim * (0.12 * uBoost) * pow(abs(vUv.x - 0.5) * 2.0, 2.5);
-        gl_FragColor = vec4(tinted, clamp(key * edgeX * edgeY * 0.96, 0.0, 1.0));
-      }
-    `,
+function createHairStrandTexture(baseHex: string, highlightHex: string): THREE.CanvasTexture {
+  return makeCanvasTexture(256, 256, (ctx) => {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 256, 256);
+    for (let i = 0; i < 420; i++) {
+      const x = (i * 37) % 256;
+      ctx.strokeStyle = i % 3 === 0 ? highlightHex : "rgba(10, 8, 12, 0.35)";
+      ctx.lineWidth = 1.2;
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.bezierCurveTo(x + ((i % 5) - 2) * 3, 85, x - ((i % 5) - 2) * 3, 170, x, 256);
+      ctx.stroke();
+    }
   });
-  materials.push(mat);
-  return mat;
+}
+
+function drawNaturalHumanFace(
+  ctx: CanvasRenderingContext2D,
+  who: AnimeCharacter,
+  blink: boolean,
+  talking: boolean,
+  chewing: boolean,
+  elapsed: number,
+) {
+  const isMale = who === "jarvis";
+  // Natural multi-tone human skin canvas matching Three.js skin material seamlessly
+  ctx.fillStyle = isMale ? "#dfaf8e" : "#eac0a2";
+  ctx.fillRect(0, 0, 512, 512);
+
+  // Soft anatomical shading (subtle temple contour, warm cheekbones, subtle male jaw stubble)
+  const cheekGrad = ctx.createRadialGradient(145, 290, 12, 145, 290, 85);
+  cheekGrad.addColorStop(0, isMale ? "rgba(190, 115, 92, 0.22)" : "rgba(218, 122, 115, 0.26)");
+  cheekGrad.addColorStop(1, "rgba(190, 115, 92, 0)");
+  ctx.fillStyle = cheekGrad;
+  ctx.fillRect(40, 200, 200, 180);
+
+  const cheekGradR = ctx.createRadialGradient(367, 290, 12, 367, 290, 85);
+  cheekGradR.addColorStop(0, isMale ? "rgba(190, 115, 92, 0.22)" : "rgba(218, 122, 115, 0.26)");
+  cheekGradR.addColorStop(1, "rgba(190, 115, 92, 0)");
+  ctx.fillStyle = cheekGradR;
+  ctx.fillRect(272, 200, 200, 180);
+
+  if (isMale) {
+    const stubble = ctx.createLinearGradient(0, 320, 0, 485);
+    stubble.addColorStop(0, "rgba(65, 50, 42, 0)");
+    stubble.addColorStop(0.6, "rgba(65, 50, 42, 0.14)");
+    stubble.addColorStop(1, "rgba(55, 42, 36, 0.22)");
+    ctx.fillStyle = stubble;
+    ctx.fillRect(100, 320, 312, 175);
+  }
+
+  // Natural contoured eyebrows (true adult proportions)
+  ctx.strokeStyle = isMale ? "#2c221e" : "#3f261e";
+  ctx.lineWidth = isMale ? 8 : 5.5;
+  ctx.lineCap = "round";
+  ctx.beginPath();
+  ctx.moveTo(152, 198);
+  ctx.quadraticCurveTo(186, 188, 218, 197);
+  ctx.moveTo(294, 197);
+  ctx.quadraticCurveTo(326, 188, 360, 198);
+  ctx.stroke();
+
+  // Proportional almond human eyes (natural size — never anime saucers)
+  [184, 328].forEach((ex) => {
+    if (blink) {
+      ctx.strokeStyle = "#3a2820";
+      ctx.lineWidth = 4.5;
+      ctx.beginPath();
+      ctx.moveTo(ex - 23, 228);
+      ctx.quadraticCurveTo(ex, 235, ex + 23, 228);
+      ctx.stroke();
+      return;
+    }
+
+    // Subtle upper eyelid crease shadow
+    ctx.strokeStyle = "rgba(115, 74, 54, 0.45)";
+    ctx.lineWidth = 2.5;
+    ctx.beginPath();
+    ctx.moveTo(ex - 24, 217);
+    ctx.quadraticCurveTo(ex, 208, ex + 24, 217);
+    ctx.stroke();
+
+    // Almond sclera
+    ctx.fillStyle = "#f4f1ed";
+    ctx.beginPath();
+    ctx.ellipse(ex, 227, 23, 12.5, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Realistic iris
+    ctx.fillStyle = isMale ? "#3b5e75" : "#4f6d52";
+    ctx.beginPath();
+    ctx.arc(ex, 227, 10.5, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Pupil + natural studio catchlight
+    ctx.fillStyle = "#111317";
+    ctx.beginPath();
+    ctx.arc(ex, 227, 5.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    ctx.fillStyle = "#ffffff";
+    ctx.beginPath();
+    ctx.arc(ex - 3.5, 223.5, 2.2, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Crisp upper lash line
+    ctx.strokeStyle = "#241914";
+    ctx.lineWidth = isMale ? 3.5 : 4.2;
+    ctx.beginPath();
+    ctx.moveTo(ex - 24, 228);
+    ctx.quadraticCurveTo(ex, 212, ex + 24, 228);
+    ctx.stroke();
+  });
+
+  // Natural upper/lower human lips (part slightly when talking or eating)
+  const openAmt = talking ? Math.abs(Math.sin(elapsed * 8.5)) * 7.5 : chewing ? Math.max(0, Math.sin(elapsed * 6.0)) * 3.5 : 0;
+  ctx.fillStyle = isMale ? "#b27467" : "#bc6c6a";
+  ctx.beginPath();
+  ctx.ellipse(256, 355 - openAmt * 0.25, 24, 5.5, 0, Math.PI, Math.PI * 2);
+  ctx.fill();
+
+  if (openAmt > 1.2) {
+    ctx.fillStyle = "#3b1718";
+    ctx.beginPath();
+    ctx.ellipse(256, 357 + openAmt * 0.25, 19, openAmt * 0.85, 0, 0, Math.PI * 2);
+    ctx.fill();
+  }
+
+  ctx.fillStyle = isMale ? "#a6675b" : "#b25f5d";
+  ctx.beginPath();
+  ctx.ellipse(256, 359 + openAmt * 0.7, 22, 6.2, 0, 0, Math.PI);
+  ctx.fill();
 }
 
 export function buildRamenScene(): RamenSceneHandle {
@@ -817,33 +906,31 @@ export function buildRamenScene(): RamenSceneHandle {
     });
   });
 
-  // Stark Industries Holographic Counter Terminals (J.A.R.V.I.S. & F.R.I.D.A.Y.)
-  interface HoloTerminal {
+  // Realistic Anatomically Proportioned 3D Humans Seated at Counter Eating Ramen
+  interface HumanDiner {
     who: AnimeCharacter;
     root: THREE.Group;
-    holoPlane: THREE.Mesh;
-    holoMat: THREE.ShaderMaterial;
-    ringA: THREE.Mesh;
-    ringB: THREE.Mesh;
-    core: THREE.Mesh;
-    haloRing: THREE.Mesh;
+    torsoGroup: THREE.Group;
+    headGroup: THREE.Group;
+    rightShoulder: THREE.Group;
+    rightElbow: THREE.Group;
+    faceCanvas: HTMLCanvasElement;
+    faceCtx: CanvasRenderingContext2D | null;
+    faceTex: THREE.CanvasTexture;
   }
 
-  const holoTerminals: HoloTerminal[] = [];
+  const diners: HumanDiner[] = [];
   const steamWisps: { mesh: THREE.Mesh; baseY: number; baseX: number; phase: number }[] = [];
   const steamTex = trackTex(createSteamTexture());
 
-  const buildStarkTerminal = (who: AnimeCharacter, xPos: number) => {
-    const isJarvis = who === "jarvis";
-    const accentHex = isJarvis ? 0x38bdf8 : 0xc084fc;
-    const secondaryHex = isJarvis ? 0x0ea5e9 : 0xec4899;
-
+  const buildHumanDiner = (who: AnimeCharacter, xPos: number) => {
+    const isMale = who === "jarvis";
     const root = new THREE.Group();
     root.position.set(xPos, 0, -0.42);
-    root.rotation.y = isJarvis ? 0.14 : -0.14;
+    root.rotation.y = isMale ? 0.08 : -0.1;
 
-    // 4-Legged Carved Wooden Ramen Stool Base
-    const seat = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.22, 0.2, 0.06, 18)), warmWoodMat);
+    // 4-Legged Carved Wooden Ramen Stool
+    const seat = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.21, 0.19, 0.055, 18)), warmWoodMat);
     seat.position.y = 0.56;
     seat.castShadow = true;
     root.add(seat);
@@ -854,110 +941,264 @@ export function buildRamenScene(): RamenSceneHandle {
       [-0.12, 0.12],
       [0.12, 0.12],
     ].forEach(([lx, lz]) => {
-      const leg = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.022, 0.018, 0.56, 8)), darkWoodMat);
-      leg.position.set(lx, 0.28, lz);
-      leg.rotation.z = lx * 0.25;
-      leg.rotation.x = -lz * 0.25;
+      const leg = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.02, 0.016, 0.44, 8)), darkWoodMat);
+      leg.position.set(lx, 0.34, lz);
+      leg.rotation.z = lx * 0.22;
+      leg.rotation.x = -lz * 0.22;
       root.add(leg);
     });
 
-    // Subtle Floor Emitter Ring Under Stool
-    const haloRing = new THREE.Mesh(
-      trackGeo(new THREE.RingGeometry(0.26, 0.31, 28)),
-      trackMat(
-        new THREE.MeshBasicMaterial({
-          color: accentHex,
-          side: THREE.DoubleSide,
-          transparent: true,
-          opacity: 0.34,
-        }),
-      ),
+    // Authentic Clothing & Skin Materials
+    const skinMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: isMale ? 0xdfaf8e : 0xeac0a2, roughness: 0.56, metalness: 0.02 }),
     );
-    haloRing.rotation.x = -Math.PI / 2;
-    haloRing.position.y = 0.018;
-    root.add(haloRing);
-
-    // Anodized Stark Holographic Emitter Pedestal on Seat
-    const emitterBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.15, 0.19, 0.12, 16)), darkMetalMat);
-    emitterBase.position.y = 0.65;
-    emitterBase.castShadow = true;
-    root.add(emitterBase);
-
-    const emitterLens = new THREE.Mesh(
-      trackGeo(new THREE.RingGeometry(0.05, 0.125, 24)),
-      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })),
+    const jacketMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: isMale ? 0x1f2735 : 0x451e31, roughness: 0.78, metalness: 0.04 }),
     );
-    emitterLens.rotation.x = -Math.PI / 2;
-    emitterLens.position.y = 0.715;
-    root.add(emitterLens);
-
-    // Upward Volumetric Projection Cone
-    const beamCone = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.26, 0.11, 0.68, 20, 1, true)),
-      trackMat(
-        new THREE.MeshBasicMaterial({
-          color: secondaryHex,
-          transparent: true,
-          opacity: 0.11,
-          side: THREE.DoubleSide,
-          depthWrite: false,
-        }),
-      ),
+    const innerShirtMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: isMale ? 0xe2e8f0 : 0xfaf5f0, roughness: 0.8 }),
     );
-    beamCone.position.y = 1.06;
-    root.add(beamCone);
-
-    // Rotating Dual Gyro Rings Strictly Behind Bust
-    const corePivot = new THREE.Group();
-    corePivot.position.set(0, 1.18, -0.2);
-    root.add(corePivot);
-
-    const ringA = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(0.28, 0.007, 8, 36)),
-      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.45 })),
+    const trousersMat = trackMat(
+      new THREE.MeshStandardMaterial({ color: isMale ? 0x171c26 : 0x1e202c, roughness: 0.82 }),
     );
-    corePivot.add(ringA);
+    const shoeMat = trackMat(new THREE.MeshStandardMaterial({ color: 0x111318, roughness: 0.6 }));
+    const soleMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xd6d3cd, roughness: 0.75 }));
 
-    const ringB = new THREE.Mesh(
-      trackGeo(new THREE.TorusGeometry(0.34, 0.005, 8, 40)),
-      trackMat(new THREE.MeshBasicMaterial({ color: secondaryHex, transparent: true, opacity: 0.3 })),
-    );
-    ringB.rotation.x = 0.72;
-    corePivot.add(ringB);
+    // Lower Body: Pelvis, Thighs Extending Under Counter, Knees, Shins & Shoes Grounded on Floor Curb
+    const pelvis = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.14, 14, 12)), trousersMat);
+    pelvis.scale.set(1.08, 0.68, 0.92);
+    pelvis.position.set(0, 0.64, -0.02);
+    root.add(pelvis);
 
-    const core = new THREE.Mesh(
-      trackGeo(new THREE.RingGeometry(0.18, 0.2, 24)),
-      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, side: THREE.DoubleSide, transparent: true, opacity: 0.25 })),
-    );
-    corePivot.add(core);
+    [-0.082, 0.082].forEach((sideX) => {
+      const thigh = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.068, 0.056, 0.34, 12)), trousersMat);
+      thigh.rotation.x = Math.PI / 2 - 0.08;
+      thigh.position.set(sideX, 0.63, 0.14);
+      thigh.castShadow = true;
+      root.add(thigh);
 
-    // Photorealistic Bust Hologram Texture Plane
-    const portraitTex = trackTex(
-      texLoader.load(isJarvis ? "/ai/jarvis-hologram.jpg" : "/ai/friday-hologram.jpg"),
-    );
-    portraitTex.colorSpace = THREE.SRGBColorSpace;
-    const holoMat = createHoloPortraitMaterial(portraitTex, accentHex, materials);
-    const holoPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.54, 0.54)), holoMat);
-    holoPlane.position.set(0, 1.15, 0.06);
-    root.add(holoPlane);
+      const knee = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.054, 10, 10)), trousersMat);
+      knee.position.set(sideX, 0.61, 0.29);
+      root.add(knee);
 
-    // Minimalist Stark AI Projection Badge
-    const pillTex = trackTex(
-      createDirectionalSignTex(
-        isJarvis ? "J.A.R.V.I.S." : "F.R.I.D.A.Y.",
-        "OPEN STARK LAB",
-        isJarvis ? "#38bdf8" : "#c084fc",
-        "#f8fafc",
-      ),
-    );
-    const pillMesh = new THREE.Mesh(
-      trackGeo(new THREE.PlaneGeometry(0.44, 0.11)),
-      trackMat(new THREE.MeshBasicMaterial({ map: pillTex, transparent: true })),
-    );
-    pillMesh.position.set(0, 1.56, 0.08);
-    root.add(pillMesh);
+      const shin = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.052, 0.04, 0.42, 12)), trousersMat);
+      shin.position.set(sideX, 0.4, 0.28);
+      shin.rotation.x = 0.06;
+      shin.castShadow = true;
+      root.add(shin);
 
-    // Ceramic Ramen Bowl Beside Each Terminal
+      const shoe = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.036, 0.09, 6, 10)), shoeMat);
+      shoe.rotation.x = Math.PI / 2;
+      shoe.position.set(sideX, 0.185, 0.32);
+      root.add(shoe);
+
+      const sole = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.072, 0.016, 0.165)), soleMat);
+      sole.position.set(sideX, 0.155, 0.325);
+      root.add(sole);
+    });
+
+    // Upper Torso Group (subtle leaning & breathing motion)
+    const torsoGroup = new THREE.Group();
+    torsoGroup.position.set(0, 0.68, -0.02);
+    root.add(torsoGroup);
+
+    // Sculpted Lathe Torso with Realistic Waist Taper & Shoulder Width
+    const torsoPts = isMale
+      ? [
+          new THREE.Vector2(0.01, 0.0),
+          new THREE.Vector2(0.135, 0.04),
+          new THREE.Vector2(0.13, 0.18),
+          new THREE.Vector2(0.165, 0.36),
+          new THREE.Vector2(0.175, 0.46),
+          new THREE.Vector2(0.08, 0.51),
+          new THREE.Vector2(0.01, 0.52),
+        ]
+      : [
+          new THREE.Vector2(0.01, 0.0),
+          new THREE.Vector2(0.12, 0.04),
+          new THREE.Vector2(0.105, 0.17),
+          new THREE.Vector2(0.138, 0.35),
+          new THREE.Vector2(0.148, 0.44),
+          new THREE.Vector2(0.068, 0.49),
+          new THREE.Vector2(0.01, 0.5),
+        ];
+    const torso = new THREE.Mesh(trackGeo(new THREE.LatheGeometry(torsoPts, 18)), jacketMat);
+    torso.scale.set(1.06, 1.0, 0.72);
+    torso.castShadow = true;
+    torsoGroup.add(torso);
+
+    // Inner shirt V-front & sculpted jacket collar
+    const shirtFront = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.058, 0.19, 8)), innerShirtMat);
+    shirtFront.rotation.x = Math.PI;
+    shirtFront.scale.set(1.0, 1.0, 0.4);
+    shirtFront.position.set(0, 0.42, 0.11);
+    torsoGroup.add(shirtFront);
+
+    const collarRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.068, 0.018, 8, 16)), jacketMat);
+    collarRing.rotation.x = Math.PI / 2;
+    collarRing.position.set(0, 0.49, 0.01);
+    torsoGroup.add(collarRing);
+
+    // Anatomical Human Neck & Head Pivot (~1:7 adult head-to-body ratio)
+    const neck = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.042, 0.048, 0.11, 14)), skinMat);
+    neck.position.set(0, 0.54, 0.005);
+    torsoGroup.add(neck);
+
+    const headGroup = new THREE.Group();
+    headGroup.position.set(0, 0.67, 0.02);
+    torsoGroup.add(headGroup);
+
+    const cranium = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.105, 24, 20)), skinMat);
+    cranium.scale.set(0.88, 1.08, 0.96);
+    cranium.castShadow = true;
+    headGroup.add(cranium);
+
+    const jawline = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.072, 16, 14)), skinMat);
+    jawline.scale.set(0.88, 0.95, 0.92);
+    jawline.position.set(0, -0.052, 0.026);
+    headGroup.add(jawline);
+
+    // Proportional Anatomical Nose & Ears
+    const noseBridge = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.009, 0.015, 0.045, 8)), skinMat);
+    noseBridge.position.set(0, -0.008, 0.098);
+    noseBridge.rotation.x = -0.35;
+    headGroup.add(noseBridge);
+
+    [-1, 1].forEach((side) => {
+      const ear = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.022, 8, 8)), skinMat);
+      ear.scale.set(0.45, 1.0, 0.72);
+      ear.position.set(side * 0.092, -0.008, -0.005);
+      headGroup.add(ear);
+    });
+
+    // Crisp Front Human Face Texture Shell
+    const faceCanvas = document.createElement("canvas");
+    faceCanvas.width = 512;
+    faceCanvas.height = 512;
+    const faceCtx = faceCanvas.getContext("2d");
+    if (faceCtx) drawNaturalHumanFace(faceCtx, who, false, false, false, 0);
+    const faceTex = trackTex(new THREE.CanvasTexture(faceCanvas));
+    faceTex.colorSpace = THREE.SRGBColorSpace;
+
+    const faceShell = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.107, 26, 20, Math.PI * 0.19, Math.PI * 0.62, Math.PI * 0.22, Math.PI * 0.62)),
+      trackMat(new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.54 })),
+    );
+    faceShell.scale.set(0.88, 1.08, 0.96);
+    headGroup.add(faceShell);
+
+    // Sculpted Realistic Hairstyles (Side-parted Gentleman vs Sleek Swept Chestnut Bun)
+    const hairTex = trackTex(
+      createHairStrandTexture(isMale ? "#271f1c" : "#3d221c", isMale ? "#64748b" : "#7c4234"),
+    );
+    const hairMat = trackMat(new THREE.MeshStandardMaterial({ map: hairTex, roughness: 0.68 }));
+
+    const hairCap = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.114, 22, 16, Math.PI * 0.85, Math.PI * 1.3, 0.04, Math.PI * 0.72)),
+      hairMat,
+    );
+    hairCap.scale.set(0.9, 1.08, 0.98);
+    hairCap.position.set(0, 0.006, -0.004);
+    headGroup.add(hairCap);
+
+    const topCrown = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.113, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.36)),
+      hairMat,
+    );
+    topCrown.scale.set(0.9, 1.04, 1.0);
+    topCrown.position.set(0, 0.015, 0.004);
+    headGroup.add(topCrown);
+
+    if (isMale) {
+      // Natural swept gentleman front hair lock
+      const frontWave = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.038, 0.095, 6, 12)), hairMat);
+      frontWave.rotation.set(0.15, 0.1, Math.PI / 2 - 0.18);
+      frontWave.scale.set(0.8, 1.0, 0.65);
+      frontWave.position.set(0.012, 0.092, 0.062);
+      headGroup.add(frontWave);
+    } else {
+      // Sleek swept side locks + low chignon bun behind nape
+      [-1, 1].forEach((s) => {
+        const sideLock = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.025, 0.11, 6, 10)), hairMat);
+        sideLock.position.set(s * 0.088, 0.0, 0.015);
+        sideLock.rotation.x = 0.25;
+        sideLock.rotation.z = s * 0.14;
+        headGroup.add(sideLock);
+      });
+      const chignon = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.056, 14, 12)), hairMat);
+      chignon.scale.set(0.95, 0.9, 0.85);
+      chignon.position.set(0, -0.02, -0.115);
+      headGroup.add(chignon);
+    }
+
+    // Left Articulated Arm Resting Naturally on Counter Beside Ramen Bowl
+    const leftShoulder = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.048, 10, 10)), jacketMat);
+    leftShoulder.position.set(-0.165, 0.44, 0.0);
+    torsoGroup.add(leftShoulder);
+
+    const leftUpper = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.042, 0.036, 0.24, 10)), jacketMat);
+    leftUpper.position.set(-0.18, 0.34, 0.07);
+    leftUpper.rotation.x = -0.58;
+    leftUpper.rotation.z = 0.14;
+    leftUpper.castShadow = true;
+    torsoGroup.add(leftUpper);
+
+    const leftForearm = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.034, 0.028, 0.23, 10)), jacketMat);
+    leftForearm.position.set(-0.16, 0.29, 0.22);
+    leftForearm.rotation.x = Math.PI / 2 - 0.18;
+    leftForearm.rotation.z = -0.22;
+    torsoGroup.add(leftForearm);
+
+    const leftHand = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.028, 10, 8)), skinMat);
+    leftHand.scale.set(0.9, 0.58, 1.35);
+    leftHand.position.set(-0.13, 0.33, 0.32);
+    torsoGroup.add(leftHand);
+
+    // Right Articulated Eating Arm (Shoulder -> Upper Arm -> Elbow Pivot -> Forearm -> Fingers + Chopsticks + Noodles!)
+    const rightShoulder = new THREE.Group();
+    rightShoulder.position.set(0.165, 0.44, 0.0);
+    torsoGroup.add(rightShoulder);
+
+    const rShoulderBall = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.048, 10, 10)), jacketMat);
+    rightShoulder.add(rShoulderBall);
+
+    const rightUpper = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.042, 0.036, 0.24, 10)), jacketMat);
+    rightUpper.position.set(0.015, -0.1, 0.07);
+    rightUpper.rotation.x = -0.62;
+    rightUpper.castShadow = true;
+    rightShoulder.add(rightUpper);
+
+    const rightElbow = new THREE.Group();
+    rightElbow.position.set(0.02, -0.18, 0.14);
+    rightShoulder.add(rightElbow);
+
+    const rightForearm = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.035, 0.027, 0.23, 10)), jacketMat);
+    rightForearm.rotation.x = Math.PI / 2.25;
+    rightForearm.position.set(-0.02, 0.035, 0.105);
+    rightElbow.add(rightForearm);
+
+    const rightHand = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.028, 10, 8)), skinMat);
+    rightHand.scale.set(0.85, 0.65, 1.25);
+    rightHand.position.set(-0.045, 0.075, 0.21);
+    rightElbow.add(rightHand);
+
+    // Sculpted Fingers Holding Wooden Chopsticks + Lifted Ramen Noodles
+    const stickMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xebd197, roughness: 0.45 }));
+    [0.011, -0.011].forEach((offset, sIdx) => {
+      const stick = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.005, 0.0028, 0.22, 8)), stickMat);
+      stick.position.set(-0.075 + offset, 0.07, 0.26);
+      stick.rotation.set(Math.PI / 2.2, 0.14, sIdx === 0 ? 0.07 : -0.07);
+      rightElbow.add(stick);
+    });
+
+    const noodleStrand = new THREE.Mesh(
+      trackGeo(new THREE.TorusKnotGeometry(0.024, 0.0065, 16, 6)),
+      trackMat(new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.48 })),
+    );
+    noodleStrand.position.set(-0.095, 0.055, 0.33);
+    rightElbow.add(noodleStrand);
+
+    // Clean Ceramic Ramen Bowl with Broth, Chashu Egg & Narutomaki
     const bowlGroup = new THREE.Group();
     bowlGroup.position.set(xPos, 1.01, -0.01);
     const bowlLathePts = [
@@ -971,25 +1212,40 @@ export function buildRamenScene(): RamenSceneHandle {
     ];
     const bowlMesh = new THREE.Mesh(
       trackGeo(new THREE.LatheGeometry(bowlLathePts, 24)),
-      trackMat(new THREE.MeshStandardMaterial({ color: isJarvis ? 0x1e293b : 0x581c87, roughness: 0.25 })),
+      trackMat(new THREE.MeshStandardMaterial({ color: isMale ? 0x1e293b : 0x6b1d3a, roughness: 0.25 })),
     );
     bowlMesh.castShadow = true;
     bowlGroup.add(bowlMesh);
 
     const broth = new THREE.Mesh(
       trackGeo(new THREE.CircleGeometry(0.155, 22)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xb45309, emissiveIntensity: 0.25, roughness: 0.18 })),
+      trackMat(new THREE.MeshStandardMaterial({ color: 0xd97706, emissive: 0xb45309, emissiveIntensity: 0.22, roughness: 0.18 })),
     );
     broth.rotation.x = -Math.PI / 2;
     broth.position.y = 0.118;
     bowlGroup.add(broth);
+
+    const eggHalf = new THREE.Mesh(
+      trackGeo(new THREE.SphereGeometry(0.034, 10, 8)),
+      trackMat(new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.35 })),
+    );
+    eggHalf.scale.set(1.1, 0.45, 0.85);
+    eggHalf.position.set(-0.055, 0.122, 0.03);
+    bowlGroup.add(eggHalf);
+
+    const naruto = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.026, 0.026, 0.012, 12)),
+      trackMat(new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.4 })),
+    );
+    naruto.position.set(0.055, 0.124, -0.02);
+    bowlGroup.add(naruto);
     scene.add(bowlGroup);
 
-    // Rising Steam Wisps
+    // Rising Ramen Steam Wisps
     for (let s = 0; s < 3; s++) {
       const wisp = new THREE.Mesh(
         trackGeo(new THREE.PlaneGeometry(0.16, 0.18)),
-        trackMat(new THREE.MeshBasicMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: 0.45, side: THREE.DoubleSide })),
+        trackMat(new THREE.MeshBasicMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: 0.44, side: THREE.DoubleSide })),
       );
       wisp.position.set(xPos + (s - 1) * 0.04, 1.2 + s * 0.12, 0);
       scene.add(wisp);
@@ -997,21 +1253,21 @@ export function buildRamenScene(): RamenSceneHandle {
     }
 
     scene.add(root);
-    [emitterBase, beamCone, holoPlane, pillMesh, bowlMesh].forEach((m) => {
+    [torso, cranium, faceShell, bowlMesh].forEach((m) => {
       hotspots.push({
         mesh: m,
         station: "ramenChat",
         action: "chat",
         speaker: who,
-        title: isJarvis ? "Launch J.A.R.V.I.S. Stark Lab" : "Launch F.R.I.D.A.Y. Stark Lab",
+        title: isMale ? "Talk with J.A.R.V.I.S." : "Talk with F.R.I.D.A.Y.",
       });
     });
 
-    holoTerminals.push({ who, root, holoPlane, holoMat, ringA, ringB, core, haloRing });
+    diners.push({ who, root, torsoGroup, headGroup, rightShoulder, rightElbow, faceCanvas, faceCtx, faceTex });
   };
 
-  buildStarkTerminal("jarvis", -0.58);
-  buildStarkTerminal("friday", 0.42);
+  buildHumanDiner("jarvis", -0.58);
+  buildHumanDiner("friday", 0.42);
 
   // Left streetlamp post with frosted globes and directional signs
   const postGroup = new THREE.Group();
@@ -1317,6 +1573,7 @@ export function buildRamenScene(): RamenSceneHandle {
   });
 
   let talkingSpeaker: AnimeCharacter | null = null;
+  let lastFaceTick = -1;
 
   const setTheme = (theme: RoomTheme) => {
     winterBird.setTheme(theme);
@@ -1352,6 +1609,7 @@ export function buildRamenScene(): RamenSceneHandle {
 
   const setTalkingSpeaker = (speaker: AnimeCharacter | null) => {
     talkingSpeaker = speaker;
+    lastFaceTick = -1;
   };
 
   const update = (elapsed: number, delta: number) => {
@@ -1377,15 +1635,28 @@ export function buildRamenScene(): RamenSceneHandle {
       mat.opacity = Math.sin(cyc * Math.PI) * 0.44;
     }
 
-    holoTerminals.forEach((h, idx) => {
-      const isTalking = talkingSpeaker === h.who;
-      const mult = isTalking ? 2.4 : 1.0;
-      h.ringA.rotation.z = elapsed * 0.55 * mult + idx;
-      h.ringB.rotation.y = -elapsed * 0.45 * mult;
-      h.core.rotation.y = elapsed * 0.65 * mult;
-      h.holoPlane.position.y = 1.18 + Math.sin(elapsed * 1.8 + idx) * 0.025;
-      h.holoMat.uniforms.uBoost.value = isTalking ? 1.75 : 1.0;
-      (h.haloRing.material as THREE.MeshBasicMaterial).opacity = isTalking ? 0.92 : 0.34;
+    const faceTick = Math.floor(elapsed * 9);
+    const shouldRedrawFace = faceTick !== lastFaceTick;
+    if (shouldRedrawFace) lastFaceTick = faceTick;
+
+    diners.forEach((d, idx) => {
+      // Natural slow eating cadence: dip chopsticks into bowl -> lift noodles toward mouth -> lean & chew
+      const cyc = (elapsed * 0.42 + idx * 0.48) % 1;
+      const lift = Math.max(0, Math.sin(cyc * Math.PI));
+      const chewing = cyc > 0.45 && cyc < 0.85;
+
+      d.rightShoulder.rotation.x = -0.15 - lift * 0.28;
+      d.rightElbow.rotation.x = 0.24 - lift * 0.82;
+      d.torsoGroup.rotation.x = 0.06 - lift * 0.05;
+      d.headGroup.rotation.x = 0.14 - lift * 0.08 + (chewing ? Math.sin(elapsed * 7) * 0.02 : 0);
+      d.headGroup.rotation.y = Math.sin(elapsed * 0.55 + idx * 2.1) * 0.11;
+
+      const isTalking = talkingSpeaker === d.who;
+      if (shouldRedrawFace && d.faceCtx) {
+        const blink = Math.floor(elapsed * 0.95 + idx * 1.7) % 4 === 0 && (elapsed * 0.95 + idx * 1.7) % 1 < 0.14;
+        drawNaturalHumanFace(d.faceCtx, d.who, blink, isTalking, chewing, elapsed);
+        d.faceTex.needsUpdate = true;
+      }
     });
   };
 
