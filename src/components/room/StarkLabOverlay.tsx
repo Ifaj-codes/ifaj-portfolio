@@ -75,6 +75,18 @@ interface StarkLabOverlayProps {
 
 const SESSION_KEY = "stark-ai-session-v2";
 
+function makeGreetingTurn(who: StarkPersona): ChatTurn {
+  return {
+    id: nextId("init"),
+    role: who,
+    provider: "Stark Core",
+    text:
+      who === "jarvis"
+        ? "Workshop acoustics and neural uplinks are calibrated, sir. Ask about software engineering, computer science, mathematical proofs, live world telemetry, or Mr. Ifaj's shipped architectures."
+        : "Tactical HUD online and all uplinks clear. Ask me about full-stack builds, code debugging, live tech headlines, or throw a tough problem my way.",
+  };
+}
+
 const INITIAL_TURNS: ChatTurn[] = [
   {
     id: "stark-init-1",
@@ -576,7 +588,7 @@ export function StarkLabOverlay({
   const handleClearSession = () => {
     stopSpeech();
     stopListening();
-    setTurns(INITIAL_TURNS);
+    setTurns([makeGreetingTurn(speaker)]);
     setErrorBanner(null);
     setAiState("idle");
     try {

@@ -255,9 +255,24 @@ async function fetchSafeUrlSummary(message: string): Promise<string | null> {
 }
 
 async function fetchWikipediaSummary(message: string): Promise<string | null> {
+  // Never hijack conversational, personal, math, or session-memory queries with random Wikipedia articles
+  if (
+    /\b(i|me|my|myself|mine|we|our|you|your|earlier|before|previous|remember|smart|successful|joke|funny|how are)\b/i.test(
+      message,
+    )
+  ) {
+    return null;
+  }
+
+  const isKnowledgeQuery =
+    /^(?:can you\s+)?(?:please\s+)?(?:explain|what is|what are|who is|who was|who invented|tell me about|define|describe|history of|how does|how do|why do|why does|wiki|wikipedia)\b/i.test(
+      message.trim(),
+    );
+  if (!isKnowledgeQuery) return null;
+
   const cleaned = message
     .replace(
-      /^(?:hey|hi|yo|bro|bruh|jarvis|friday)?[,.\s]*(?:can you\s+)?(?:please\s+)?(?:explain|what is|what are|who is|who was|who invented|tell me about|define|describe|history of|how does|how do|why do|why does|search)\s+/i,
+      /^(?:can you\s+)?(?:please\s+)?(?:explain|what is|what are|who is|who was|who invented|tell me about|define|describe|history of|how does|how do|why do|why does|wiki|wikipedia)\s+/i,
       "",
     )
     .replace(/[?!.]+$/g, "")
@@ -450,7 +465,7 @@ async function queryBestLLM(
         messages: [{ role: "system", content: systemPrompt }, ...recent, { role: "user", content: message }],
         seed: speaker === "jarvis" ? 42 : 77,
       }),
-      signal: AbortSignal.timeout(6500),
+      signal: AbortSignal.timeout(8800),
     });
     if (res.ok) {
       const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
@@ -468,8 +483,33 @@ function deterministicContextReply(
   message: string,
   speaker: Speaker,
   liveContext: string | null,
+  history: HistoryTurn[],
 ): { text: string; provider: string } {
   const q = message.toLowerCase();
+
+  // Conversational session memory recall across JARVIS <-> FRIDAY switches
+  if (/\b(earlier|previous|before|remember|last question|what did i ask|what math|what equation)\b/i.test(q)) {
+    const priorUsers = history.filter((h) => h.role === "user").slice(0, -1);
+    const prevMath = [...priorUsers].reverse().find((h) => /[0-9].*[=+\-*/x]/i.test(h.text));
+    const prevTurn = prevMath ?? priorUsers[priorUsers.length - 1];
+    if (prevTurn) {
+      const priorAnswer = [...history]
+        .reverse()
+        .find((h) => h.role !== "user" && h.text.includes("x ="))?.text;
+      const smartQuip = q.includes("smart")
+        ? speaker === "jarvis"
+          ? " As for your intellect, sir, asking me to recall simple arithmetic puts you ahead of most guests."
+          : " And yes, you're sharp—though relying on me to remember a linear equation keeps me employed!"
+        : "";
+      return {
+        provider: "Session Memory Core",
+        text:
+          speaker === "jarvis"
+            ? `From our active session log, sir, you asked: "${prevTurn.text}".${priorAnswer ? ` The computed answer was ${priorAnswer.match(/x\s*=\s*[-.\d]+/)?.[0] ?? "verified"}.` : ""}${smartQuip}`
+            : `Easy recall from this session: you asked "${prevTurn.text}" earlier.${priorAnswer ? ` Result locked at ${priorAnswer.match(/x\s*=\s*[-.\d]+/)?.[0] ?? "verified"}.` : ""}${smartQuip}`,
+      };
+    }
+  }
 
   if (q.includes("zenspace")) {
     const z = PROJECTS.find((p) => p.slug === "zenspace");
@@ -606,7 +646,7 @@ export async function POST(req: Request) {
       });
     }
 
-    const fallback = deterministicContextReply(message, speaker, liveContext);
+    const fallback = deterministicContextReply(message, speaker, liveContext, history);
     return NextResponse.json({
       reply: fallback.text,
       speaker,

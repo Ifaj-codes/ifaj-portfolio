@@ -51,7 +51,7 @@ export function PortfolioWorkspace() {
       <MotionChrome />
       <Sidebar />
 
-      <div className="fixed right-4 bottom-4 z-40 flex items-center gap-2 lg:top-5 lg:right-6 lg:bottom-auto">
+      <div className="fixed right-4 bottom-4 z-40 flex items-center gap-2 sm:right-6 sm:bottom-6">
         <button
           type="button"
           onClick={() => setLabOpen(true)}
