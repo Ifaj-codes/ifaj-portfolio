@@ -1,10 +1,12 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Box } from "lucide-react";
+import { Box, Cpu } from "lucide-react";
 import { MotionChrome } from "@/components/MotionChrome";
 import { Sidebar } from "@/components/Sidebar";
 import { StudioCanvas } from "@/components/room/StudioCanvas";
+import { StarkLabOverlay } from "@/components/room/StarkLabOverlay";
+import type { StarkPersona } from "@/components/room/StarkHologramCanvas";
 import { AboutSection } from "@/sections/AboutSection";
 import { CertificatesSection } from "@/sections/CertificatesSection";
 import { ContactFooter } from "@/sections/ContactFooter";
@@ -22,6 +24,8 @@ interface Focus2DTarget {
 export function PortfolioWorkspace() {
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
   const [target2D, setTarget2D] = useState<Focus2DTarget | null>(null);
+  const [labOpen, setLabOpen] = useState(false);
+  const [labPersona, setLabPersona] = useState<StarkPersona>("jarvis");
 
   useEffect(() => {
     if (viewMode !== "2d" || !target2D) return;
@@ -47,7 +51,16 @@ export function PortfolioWorkspace() {
       <MotionChrome />
       <Sidebar />
 
-      <div className="fixed right-4 bottom-4 z-40 lg:top-5 lg:right-6 lg:bottom-auto">
+      <div className="fixed right-4 bottom-4 z-40 flex items-center gap-2 lg:top-5 lg:right-6 lg:bottom-auto">
+        <button
+          type="button"
+          onClick={() => setLabOpen(true)}
+          className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold shadow-md transition-transform hover:-translate-y-0.5"
+          style={{ backgroundColor: "#030917", color: "#38bdf8", borderColor: "rgba(56, 189, 248, 0.45)" }}
+        >
+          <Cpu className="h-3.5 w-3.5" /> Stark AI
+        </button>
+
         <button
           type="button"
           onClick={() => {
@@ -60,6 +73,14 @@ export function PortfolioWorkspace() {
           <Box className="h-3.5 w-3.5" /> Enter 3D Studio
         </button>
       </div>
+
+      <StarkLabOverlay
+        open={labOpen}
+        speaker={labPersona}
+        onSpeakerChange={setLabPersona}
+        onTalkingChange={() => undefined}
+        onClose={() => setLabOpen(false)}
+      />
 
       <main className="lg:pl-60">
         <div className="mx-auto max-w-4xl px-5 sm:px-8 lg:px-12">

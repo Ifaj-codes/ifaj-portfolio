@@ -8,7 +8,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { FileText, LayoutList, Moon, RotateCcw, Sun } from "lucide-react";
+import { Cpu, FileText, LayoutList, Moon, RotateCcw, Sun } from "lucide-react";
 import {
   buildRamenScene,
   STATION_PRESETS,
@@ -19,7 +19,7 @@ import {
 } from "./buildRamenScene";
 import { DrinkFridgeModal } from "./DrinkFridgeModal";
 import { IfajOsOverlay, type OsTab } from "./IfajOsOverlay";
-import { RamenChatOverlay } from "./RamenChatOverlay";
+import { StarkLabOverlay } from "./StarkLabOverlay";
 import { PROFILE } from "@/data/portfolio";
 
 interface StudioCanvasProps {
@@ -335,6 +335,19 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
           <button
             type="button"
+            onClick={() => focusStation("ramenChat", { chatSpeaker: speaker })}
+            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold hover:opacity-85 ${blurClass}`}
+            style={{
+              ...glassStyle,
+              borderColor: isNight ? "rgba(56, 189, 248, 0.45)" : "rgba(2, 132, 199, 0.45)",
+              color: isNight ? "#38bdf8" : "#0369a1",
+            }}
+          >
+            <Cpu className="h-3.5 w-3.5" /> Stark AI
+          </button>
+
+          <button
+            type="button"
             onClick={() => onSwitch2D()}
             className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium hover:opacity-85 ${blurClass}`}
             style={glassStyle}
@@ -457,8 +470,8 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         }}
       />
 
-      {/* Counter Chat */}
-      <RamenChatOverlay
+      {/* Stark Industries AI Laboratory */}
+      <StarkLabOverlay
         open={chatOpen}
         speaker={speaker}
         onSpeakerChange={setSpeaker}

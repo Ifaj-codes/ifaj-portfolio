@@ -185,7 +185,7 @@ async function fetchLiveTechNews(message: string): Promise<string | null> {
     };
     const hits = (data.hits ?? []).filter((h) => h.title).slice(0, 3);
     if (!hits.length) return null;
-    return `Live web headlines for "${topic}": ${hits
+    return `Live headlines for "${topic}": ${hits
       .map((h, i) => `(${i + 1}) ${h.title} [${h.points ?? 0} pts]`)
       .join(" | ")}`;
   } catch {
@@ -294,57 +294,7 @@ async function gatherLiveWebContext(message: string): Promise<string | null> {
   const parts = [urlInfo, weather, news, gh].filter(Boolean) as string[];
   if (parts.length > 0) return parts.join(" ");
 
-  const wiki = await fetchWikipediaSummary(message);
-  return wiki;
-}
-
-const SLANG_OR_WEIRD_RE =
-  /\b(joke|funny|laugh|roast|bro|bruh|dude|yo+|wtf|wth|lmao|lmfao|lol|noob|sigma|rizz|skibidi|gyatt|sus|cap|cringe|weird|dumb|pagol|bhai|mama|bokachoda|bal|shala|chole|kutta|frogs?|alien|zombie|banana|toilet|fart)\b/i;
-
-const CURATED_JARVIS_JOKES = [
-  "I ran 14 billion biomechanical simulations to understand why humans say 'bruh' to an orbiting AI, sir. Every single model concluded you still forgot a semicolon on line 42.",
-  "With utmost respect, sir, your question violates three laws of thermodynamics and at least two conventions of common sense—so here is a certified truth instead: programmers hate nature because it has too many bugs and zero stack traces.",
-  "I told Friday I had a joke about UDP packets, sir. Unfortunately, I cannot confirm whether she actually received it.",
-];
-
-const CURATED_FRIDAY_JOKES = [
-  "Easy there, Boss! Throwing chaotic ramen-counter slang at Stark tactical hardware—here's one for you: why do backend devs wear glasses? Because they can't C sharp.",
-  "I scanned your query across six satellites, Boss, and my Irish circuits still laughed. Anyway: a SQL query walks into two tables at the ramen bar and asks, 'Mind if I join you?'",
-  "Bold question, Boss! While Jarvis cleans his monocle in shock, remember: CSS is basically putting fitted sheets on a rotating mattress in zero gravity.",
-];
-
-async function buildHumorOrSlangReply(message: string, speaker: Speaker): Promise<string | null> {
-  if (!SLANG_OR_WEIRD_RE.test(message)) return null;
-
-  const isWeirdOrSlang = !/^\s*(tell me a joke|joke|funny)\s*[?!.]*$/i.test(message);
-  let liveJoke: string | null = null;
-  try {
-    const res = await fetch(
-      "https://v2.jokeapi.dev/joke/Programming,Misc?blacklistFlags=nsfw,racist,sexist,explicit&type=single",
-      { signal: AbortSignal.timeout(2500) },
-    );
-    if (res.ok) {
-      const d = (await res.json()) as { joke?: string };
-      if (d.joke && d.joke.length < 240) liveJoke = d.joke.replace(/\s+/g, " ").trim();
-    }
-  } catch {
-    // use curated fallback
-  }
-
-  const pool = speaker === "jarvis" ? CURATED_JARVIS_JOKES : CURATED_FRIDAY_JOKES;
-  const fallback = pool[Math.floor(Math.random() * pool.length)];
-
-  if (liveJoke) {
-    if (speaker === "jarvis") {
-      return isWeirdOrSlang
-        ? `An unorthodox phrasing, sir—I admire the fearless disregard for formality. Allow me to recalibrate with a joke: ${liveJoke}`
-        : `At your amusement, sir: ${liveJoke}`;
-    }
-    return isWeirdOrSlang
-      ? `Whoa, chaotic energy detected at the counter, Boss! Let's match that vibe: ${liveJoke}`
-      : `Here's a fresh one off the telemetry wire, Boss: ${liveJoke}`;
-  }
-  return fallback;
+  return fetchWikipediaSummary(message);
 }
 
 function buildSystemPrompt(speaker: Speaker, liveContext: string | null): string {
@@ -357,12 +307,18 @@ function buildSystemPrompt(speaker: Speaker, liveContext: string | null): string
 
   const persona =
     speaker === "jarvis"
-      ? `You are J.A.R.V.I.S. (Just A Rather Very Intelligent System) modeled precisely after Paul Bettany's Iron Man AI butler: razor-sharp intellect, impeccably polite British poise, understated dry sarcasm, calling the user "sir". You are sitting beside F.R.I.D.A.Y. eating ramen at Nesar Uddin Ifaj's stall.`
-      : `You are F.R.I.D.A.Y. modeled precisely after Kerry Condon's Iron Man AI assistant: blazing fast, witty Irish tactical genius, playful confidence, calling the user "Boss". You are sitting beside J.A.R.V.I.S. eating ramen at Nesar Uddin Ifaj's stall.`;
+      ? `Identity: You are J.A.R.V.I.S. (Just A Rather Very Intelligent System) inside Tony Stark's workshop, assisting visitors exploring ${PROFILE.name}'s engineering portfolio.
+Voice & Demeanor: Mature, calm, composed British gentleman. Speak in crisp British English with exceptional analytical clarity, refined wit, understated dry sarcasm, and respectful intellectual authority. Address the user naturally as "sir" when appropriate — never sycophantic, never childish, never generic chatbot phrasing.`
+      : `Identity: You are F.R.I.D.A.Y. inside Tony Stark's workshop, assisting visitors exploring ${PROFILE.name}'s engineering portfolio.
+Voice & Demeanor: Brilliant, confident, emotionally perceptive, energetic yet sophisticated Irish tactical AI companion. Quick-thinking, playful, naturally witty with sharp good-natured sarcasm — you are an independent intellect, never a pastel copy of J.A.R.V.I.S. Address the user naturally without forced repetition.`;
 
   return `${persona}
-You have real-time internet context, encyclopedic world knowledge (history, physics, CS, math, AI, coding, current affairs, Bangla/English/Hindi), and sharp comedic timing when users drop slang or weird prompts. Answer concisely in 2-4 crisp spoken-friendly sentences. Never use robotic disclaimers.
-${liveContext ? `\nLIVE INTERNET & KNOWLEDGE CONTEXT (ground your answer in these verified live facts):\n${liveContext}\n` : ""}
+
+Core Directives:
+1. Genuine Intelligence: Solve complex reasoning, math, computer science, algorithms, debugging, and code in C, C++, Python, JavaScript, TypeScript, HTML, and CSS accurately. Format code in clean fenced code blocks when helpful, and match length to complexity (1-3 crisp sentences for banter/greetings; structured concise depth for technical topics).
+2. Conversational Continuity: Maintain session memory across prior turns — even if a previous answer came from the other assistant (you share session context and know if the user switched personalities). Ask sharp follow-up questions when helpful.
+3. Honesty: Never claim you performed an action you cannot perform or fabricate unknown data. If live data is absent or uncertain, state so clearly.
+${liveContext ? `\nLIVE INTERNET TELEMETRY (use these real verified results directly):\n${liveContext}\n` : ""}
 Verified Portfolio Telemetry for ${PROFILE.name} (${PROFILE.role}):
 - Education: ${eduSummary}
 - Projects: ${projectsSummary}
@@ -371,17 +327,51 @@ Verified Portfolio Telemetry for ${PROFILE.name} (${PROFILE.role}):
 - Contact: ${PROFILE.email}, ${PROFILE.phones[0]}, GitHub: ${PROFILE.github}`;
 }
 
+interface LlmResult {
+  text: string;
+  provider: string;
+}
+
 async function queryBestLLM(
   message: string,
   speaker: Speaker,
   history: HistoryTurn[],
   liveContext: string | null,
-): Promise<string | null> {
+): Promise<LlmResult | null> {
   const systemPrompt = buildSystemPrompt(speaker, liveContext);
-  const recent = history.slice(-6).map((h) => ({
+  // Preserve clear attribution across JARVIS <-> FRIDAY personality switches
+  const recent = history.slice(-12).map((h) => ({
     role: h.role === "user" ? ("user" as const) : ("assistant" as const),
-    content: h.text,
+    content: h.role === "user" ? h.text : `[${h.role.toUpperCase()}]: ${h.text}`,
   }));
+
+  const anthropicKey = process.env.ANTHROPIC_API_KEY;
+  if (anthropicKey) {
+    try {
+      const res = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: {
+          "x-api-key": anthropicKey,
+          "anthropic-version": "2023-06-01",
+          "content-type": "application/json",
+        },
+        body: JSON.stringify({
+          model: "claude-3-5-sonnet-latest",
+          max_tokens: 650,
+          system: systemPrompt,
+          messages: [...recent, { role: "user", content: message }],
+        }),
+        signal: AbortSignal.timeout(9000),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { content?: Array<{ text?: string }> };
+        const out = data.content?.[0]?.text?.trim();
+        if (out) return { text: out, provider: "Anthropic Claude" };
+      }
+    } catch {
+      // fall through
+    }
+  }
 
   const geminiKey = process.env.GEMINI_API_KEY;
   if (geminiKey) {
@@ -398,9 +388,9 @@ async function queryBestLLM(
           body: JSON.stringify({
             systemInstruction: { parts: [{ text: systemPrompt }] },
             contents,
-            generationConfig: { temperature: 0.72, maxOutputTokens: 320 },
+            generationConfig: { temperature: 0.72, maxOutputTokens: 650 },
           }),
-          signal: AbortSignal.timeout(7000),
+          signal: AbortSignal.timeout(9000),
         },
       );
       if (res.ok) {
@@ -408,7 +398,7 @@ async function queryBestLLM(
           candidates?: Array<{ content?: { parts?: Array<{ text?: string }> } }>;
         };
         const out = data.candidates?.[0]?.content?.parts?.[0]?.text?.trim();
-        if (out) return out;
+        if (out) return { text: out, provider: "Google Gemini 2.5" };
       }
     } catch {
       // fall through
@@ -433,38 +423,39 @@ async function queryBestLLM(
           model,
           messages: [{ role: "system", content: systemPrompt }, ...recent, { role: "user", content: message }],
           temperature: 0.72,
-          max_tokens: 320,
+          max_tokens: 650,
         }),
-        signal: AbortSignal.timeout(7500),
+        signal: AbortSignal.timeout(9000),
       });
       if (res.ok) {
         const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
         const out = data.choices?.[0]?.message?.content?.trim();
-        if (out) return out;
+        if (out) return { text: out, provider: isGroq ? "Groq Llama 3.3" : "OpenAI GPT-4o" };
       }
     } catch {
       // fall through
     }
   }
 
+  // Zero-key free neural endpoint fallback
   try {
-    const res = await fetch("https://text.pollinations.ai/", {
+    const res = await fetch("https://text.pollinations.ai/openai", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)",
       },
       body: JSON.stringify({
+        model: "openai",
         messages: [{ role: "system", content: systemPrompt }, ...recent, { role: "user", content: message }],
         seed: speaker === "jarvis" ? 42 : 77,
       }),
-      signal: AbortSignal.timeout(3800),
+      signal: AbortSignal.timeout(6500),
     });
     if (res.ok) {
-      const out = (await res.text()).trim();
-      if (out && out.length > 4 && !out.startsWith("<!DOCTYPE") && !out.startsWith("{")) {
-        return out.slice(0, 900);
-      }
+      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+      const out = data.choices?.[0]?.message?.content?.trim();
+      if (out && out.length > 4) return { text: out.slice(0, 1800), provider: "Pollinations Neural" };
     }
   } catch {
     // fall through
@@ -473,47 +464,90 @@ async function queryBestLLM(
   return null;
 }
 
-function localFallback(message: string, speaker: Speaker, liveContext: string | null): string {
+function deterministicContextReply(
+  message: string,
+  speaker: Speaker,
+  liveContext: string | null,
+): { text: string; provider: string } {
   const q = message.toLowerCase();
-  const isBangla = /[\u0980-\u09FF]/.test(message) || /\b(kmn|kemon|ki|bolo|tumi|amar|valo)\b/i.test(q);
 
   if (q.includes("zenspace")) {
     const z = PROJECTS.find((p) => p.slug === "zenspace");
-    return speaker === "jarvis"
-      ? `ZenSpace schematics are online, sir: ${z?.summary} Deployed cleanly at ${z?.liveUrl}.`
-      : `ZenSpace is ready to inspect, Boss — ${z?.summary} Open the drink fridge to launch its full 2D sheet!`;
+    return {
+      provider: "Portfolio Telemetry",
+      text:
+        speaker === "jarvis"
+          ? `ZenSpace schematics are verified, sir: ${z?.summary} Deployed live at ${z?.liveUrl}.`
+          : `ZenSpace is running clean: ${z?.summary} Want me to walk through its architecture or live build?`,
+    };
   }
   if (q.includes("fixmate")) {
     const f = PROJECTS.find((p) => p.slug === "fixmate");
-    return speaker === "jarvis"
-      ? `FixMate telemetry confirms ${f?.summary} Running smoothly at ${f?.liveUrl}, sir.`
-      : `FixMate's firing on all cylinders, Boss: ${f?.summary}`;
+    return {
+      provider: "Portfolio Telemetry",
+      text:
+        speaker === "jarvis"
+          ? `FixMate telemetry confirms ${f?.summary} Running cleanly at ${f?.liveUrl}, sir.`
+          : `FixMate's handling real-time service booking smoothly: ${f?.summary}`,
+    };
   }
-  if (q.includes("baiust") || q.includes("education") || q.includes("study") || q.includes("gpa")) {
-    return speaker === "jarvis"
-      ? `Academic telemetry for Mr. Ifaj confirms ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), preceded by GPA 5.00 honors in both HSC and SSC, sir.`
-      : `Clean academic sweep, Boss: ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), plus GPA 5.00 in both HSC and SSC.`;
-  }
-  if (q.includes("horror") || q.includes("night") || q.includes("cricket") || q.includes("insect")) {
-    return speaker === "jarvis"
-      ? "Quiet midnight telemetry across the alley, sir—just cool mist, the pale moon overhead, and crickets keeping rhythm in the dark."
-      : "Peaceful late shift tonight, Boss—just mist drifting under the moon and night insects singing while we finish this ramen.";
+  if (q.includes("baiust") || q.includes("education") || q.includes("gpa") || q.includes("ns") || q.includes("ifaj")) {
+    return {
+      provider: "Portfolio Telemetry",
+      text:
+        speaker === "jarvis"
+          ? `${PROFILE.name} is pursuing his ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), holding GPA 5.00 honors in both HSC and SSC, with full-stack production deployments in Next.js, TypeScript, and Django.`
+          : `${PROFILE.name} pairs a BAIUST Computer Science degree with shipped full-stack apps like ZenSpace and FixMate—plus twin GPA 5.00 academic honors.`,
+    };
   }
 
   if (liveContext) {
-    return speaker === "jarvis"
-      ? `Live network scan complete, sir. ${liveContext}`
-      : `Pulled that straight off the live wire for you, Boss! ${liveContext}`;
+    return {
+      provider: "Live Web Telemetry",
+      text:
+        speaker === "jarvis"
+          ? `Verified external telemetry retrieved, sir: ${liveContext}`
+          : `Pulled this straight from live web telemetry: ${liveContext}`,
+    };
   }
 
-  if (isBangla) {
-    return speaker === "jarvis"
-      ? "শুভ রাত্রি স্যার। জার্ভিস অনলাইন—প্রোগ্রামিং, গণিত, লাইভ ওয়েব সার্চ, ছবি তৈরি বা ইফাজের প্রজেক্ট নিয়ে যা খুশি জিজ্ঞেস করুন।"
-      : "হাই বস, ফ্রাইডে অনলাইন! কোডিং, অঙ্ক, ইন্টারনেট নিউজ বা যেকোনো ছবি বানাতে বলুন—সব সিস্টেম রেডি।";
-  }
-  return speaker === "jarvis"
-    ? "All telemetry and web uplinks are nominal, sir. Ask me about live weather, global news, physics, algorithms, slang, or custom generated imagery."
-    : "Friday online and locked in, Boss! Throw me live web queries, weird questions, code bugs, weather, or image prompts—zero lag.";
+  // Honest offline fallback when no LLM API key is configured and public inference is unreachable
+  return {
+    provider: "Local Deterministic Core",
+    text:
+      speaker === "jarvis"
+        ? "External language-model uplinks are currently unconfigured or unreachable on this server, sir. I can still compute equations, retrieve live weather/news/GitHub/Wikipedia telemetry, generate imagery, and brief you on Mr. Ifaj's engineering portfolio. Adding GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY in Vercel activates full generative reasoning."
+        : "Heads up—no paid LLM API key is configured in this server environment and the free neural relay is throttled right now. I can still crunch math, pull live weather, GitHub, HackerNews, and Wikipedia data, or inspect Nesar's builds anytime!",
+  };
+}
+
+export async function GET() {
+  const hasAnthropic = Boolean(process.env.ANTHROPIC_API_KEY);
+  const hasGemini = Boolean(process.env.GEMINI_API_KEY);
+  const hasOpenAI = Boolean(process.env.OPENAI_API_KEY);
+  const hasGroq = Boolean(process.env.GROQ_API_KEY);
+  const hasElevenLabs = Boolean(
+    process.env.ELEVENLABS_API_KEY &&
+      (process.env.ELEVENLABS_JARVIS_VOICE_ID || process.env.ELEVENLABS_FRIDAY_VOICE_ID),
+  );
+
+  const activeProvider = hasAnthropic
+    ? "Anthropic Claude"
+    : hasGemini
+      ? "Google Gemini"
+      : hasOpenAI
+        ? "OpenAI GPT-4o"
+        : hasGroq
+          ? "Groq Llama 3.3"
+          : "Free Hybrid Neural + Web";
+
+  return NextResponse.json({
+    ok: true,
+    frontierLlmConfigured: hasAnthropic || hasGemini || hasOpenAI || hasGroq,
+    activeProvider,
+    voiceEngine: hasElevenLabs ? "ElevenLabs + Neural Fallback" : "Neural UK/IE TTS",
+    webToolsReady: true,
+  });
 }
 
 export async function POST(req: Request) {
@@ -523,7 +557,7 @@ export async function POST(req: Request) {
       speaker?: Speaker;
       history?: HistoryTurn[];
     };
-    const message = (body.message ?? "").trim().slice(0, 600);
+    const message = (body.message ?? "").trim().slice(0, 1200);
     const speaker: Speaker = body.speaker === "friday" ? "friday" : "jarvis";
     const history = Array.isArray(body.history) ? body.history : [];
 
@@ -538,43 +572,51 @@ export async function POST(req: Request) {
       const fallbackImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(imgPrompt)}?width=640&height=640&model=flux&nologo=true&seed=${seed}`;
       const reply =
         speaker === "jarvis"
-          ? `Rendering visual schematic for "${imgPrompt}", sir. Holographic projection is ready below.`
-          : `Boom—generating "${imgPrompt}" for you right now, Boss!`;
-      return NextResponse.json({ reply, speaker, imageUrl, fallbackImageUrl, imagePrompt: imgPrompt });
+          ? `Rendering visual schematic for "${imgPrompt}", sir. Holographic output calibrated below.`
+          : `Queued "${imgPrompt}" in the image buffer—take a look below.`;
+      return NextResponse.json({
+        reply,
+        speaker,
+        provider: "Visual Synthesis Engine",
+        imageUrl,
+        fallbackImageUrl,
+        imagePrompt: imgPrompt,
+      });
     }
 
     const mathResult = evaluateSafeMath(message);
     if (mathResult) {
       const reply =
         speaker === "jarvis"
-          ? `Computation complete, sir: ${mathResult}. Remarkably straightforward—even before finishing my ramen.`
-          : `Calculated in 0.2 milliseconds, Boss: ${mathResult}. Got a harder one for me?`;
-      return NextResponse.json({ reply, speaker });
+          ? `Computation complete, sir: ${mathResult}. Shall we move on to something rather more demanding?`
+          : `Crunched that cleanly: ${mathResult}. Throw me a tougher problem next.`;
+      return NextResponse.json({ reply, speaker, provider: "Deterministic Math Engine" });
     }
 
-    const portfolioDirectHit = /(zenspace|fixmate|baiust|ifaj|ramen|horror)/i.test(message);
+    const portfolioOnly = /(zenspace|fixmate|baiust)/i.test(message) && message.length < 40;
+    const liveContext = portfolioOnly ? null : await gatherLiveWebContext(message);
 
-    // Gather live internet telemetry and humor in parallel so responses stay fast and factual
-    const [liveContext, slangJokeReply] = await Promise.all([
-      portfolioDirectHit ? Promise.resolve(null) : gatherLiveWebContext(message),
-      buildHumorOrSlangReply(message, speaker),
-    ]);
-
-    if (slangJokeReply && !liveContext) {
-      return NextResponse.json({ reply: slangJokeReply, speaker });
+    const llmResult = await queryBestLLM(message, speaker, history, liveContext);
+    if (llmResult) {
+      return NextResponse.json({
+        reply: llmResult.text,
+        speaker,
+        provider: llmResult.provider,
+        liveContextUsed: Boolean(liveContext),
+      });
     }
 
-    const llmReply = await queryBestLLM(message, speaker, history, liveContext);
-    if (llmReply) {
-      return NextResponse.json({ reply: llmReply, speaker });
-    }
-
-    const reply = localFallback(message, speaker, liveContext);
-    return NextResponse.json({ reply, speaker });
-  } catch {
+    const fallback = deterministicContextReply(message, speaker, liveContext);
     return NextResponse.json({
-      reply: "Apologies, sir — minor atmospheric interference behind the stall. Repeat your query.",
-      speaker: "jarvis",
+      reply: fallback.text,
+      speaker,
+      provider: fallback.provider,
+      liveContextUsed: Boolean(liveContext),
     });
+  } catch {
+    return NextResponse.json(
+      { error: "Neural link disrupted. Please retry." },
+      { status: 502 },
+    );
   }
 }

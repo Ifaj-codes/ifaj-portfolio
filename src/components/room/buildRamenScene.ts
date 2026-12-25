@@ -275,135 +275,46 @@ function createNorenClothTex(glyph: string, label: string, bg: string, accent: s
   });
 }
 
-function drawAnimeFace(
-  ctx: CanvasRenderingContext2D,
-  who: AnimeCharacter,
-  blink: boolean,
-  talking: boolean,
-  elapsed: number,
-) {
-  // Full skin canvas so the curved spherical shell blends invisibly into head geometry
-  ctx.fillStyle = who === "jarvis" ? "#ffe2cb" : "#ffe7d6";
-  ctx.fillRect(0, 0, 512, 512);
-
-  // Subtle forehead hair-shadow gradient (stays strictly above brow line)
-  const browShade = ctx.createLinearGradient(0, 0, 0, 145);
-  browShade.addColorStop(0, "rgba(180, 110, 88, 0.28)");
-  browShade.addColorStop(1, "rgba(180, 110, 88, 0)");
-  ctx.fillStyle = browShade;
-  ctx.fillRect(0, 0, 512, 145);
-
-  // Expressive Eyebrows
-  ctx.strokeStyle = who === "jarvis" ? "#0f172a" : "#4a1942";
-  ctx.lineWidth = 7;
-  ctx.lineCap = "round";
-  ctx.beginPath();
-  ctx.moveTo(116, 178);
-  ctx.quadraticCurveTo(158, 162, 200, 176);
-  ctx.moveTo(312, 176);
-  ctx.quadraticCurveTo(354, 162, 396, 178);
-  ctx.stroke();
-
-  // Large Expressive Cel-Shaded Anime Eyes
-  const irisTop = who === "jarvis" ? "#0369a1" : "#db2777";
-  const irisBot = who === "jarvis" ? "#38bdf8" : "#f472b6";
-
-  [158, 354].forEach((ex) => {
-    if (blink) {
-      ctx.strokeStyle = "#0f172a";
-      ctx.lineWidth = 9;
-      ctx.beginPath();
-      ctx.moveTo(ex - 42, 236);
-      ctx.quadraticCurveTo(ex, 258, ex + 42, 236);
-      ctx.stroke();
-      return;
-    }
-
-    // Sclera
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.ellipse(ex, 236, 44, 48, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Soft top lid shadow inside eye
-    ctx.fillStyle = "rgba(148, 163, 184, 0.25)";
-    ctx.beginPath();
-    ctx.ellipse(ex, 212, 40, 18, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Gradient Iris
-    const irisGrad = ctx.createLinearGradient(ex, 200, ex, 276);
-    irisGrad.addColorStop(0, irisTop);
-    irisGrad.addColorStop(1, irisBot);
-    ctx.fillStyle = irisGrad;
-    ctx.beginPath();
-    ctx.ellipse(ex, 240, 29, 36, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Deep Pupil
-    ctx.fillStyle = "#0f172a";
-    ctx.beginPath();
-    ctx.ellipse(ex, 242, 14, 19, 0, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Crisp Anime Sparkle Highlights
-    ctx.fillStyle = "#ffffff";
-    ctx.beginPath();
-    ctx.arc(ex - 12, 222, 10, 0, Math.PI * 2);
-    ctx.arc(ex + 13, 256, 5, 0, Math.PI * 2);
-    ctx.fill();
-
-    // Upper Eyelash Arc + Wing
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 10;
-    ctx.beginPath();
-    ctx.arc(ex, 238, 45, Math.PI * 1.1, Math.PI * 1.9);
-    ctx.stroke();
+// Replaced legacy cartoon face painter with sleek Stark hologram emitter shaders.
+function createHoloPortraitMaterial(
+  tex: THREE.Texture,
+  rimHex: number,
+  materials: THREE.Material[],
+): THREE.ShaderMaterial {
+  const mat = new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+    uniforms: {
+      uMap: { value: tex },
+      uRim: { value: new THREE.Color(rimHex) },
+      uBoost: { value: 1.0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      void main() {
+        vUv = uv;
+        gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+      }
+    `,
+    fragmentShader: `
+      uniform sampler2D uMap;
+      uniform vec3 uRim;
+      uniform float uBoost;
+      varying vec2 vUv;
+      void main() {
+        vec3 col = texture2D(uMap, vUv).rgb;
+        float luma = dot(col, vec3(0.299, 0.587, 0.114));
+        float key = smoothstep(0.02, 0.12, luma);
+        float edgeX = smoothstep(0.0, 0.18, vUv.x) * smoothstep(1.0, 0.82, vUv.x);
+        float edgeY = smoothstep(0.0, 0.22, vUv.y) * smoothstep(1.0, 0.88, vUv.y);
+        vec3 tinted = col * 0.92 + uRim * (0.28 * uBoost) * (1.0 - luma * 0.35);
+        gl_FragColor = vec4(tinted, clamp(key * edgeX * edgeY * 0.92, 0.0, 1.0));
+      }
+    `,
   });
-
-  // Warm Cheek Blush Strokes
-  ctx.fillStyle = who === "jarvis" ? "rgba(244, 114, 182, 0.25)" : "rgba(244, 63, 94, 0.34)";
-  ctx.beginPath();
-  ctx.ellipse(104, 304, 32, 14, 0, 0, Math.PI * 2);
-  ctx.ellipse(408, 304, 32, 14, 0, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.strokeStyle = "rgba(225, 29, 72, 0.4)";
-  ctx.lineWidth = 3;
-  [92, 108, 396, 412].forEach((bx) => {
-    ctx.beginPath();
-    ctx.moveTo(bx, 310);
-    ctx.lineTo(bx + 7, 298);
-    ctx.stroke();
-  });
-
-  // Subtle Anime Nose Shadow
-  ctx.strokeStyle = "rgba(180, 105, 85, 0.55)";
-  ctx.lineWidth = 4;
-  ctx.beginPath();
-  ctx.moveTo(256, 296);
-  ctx.lineTo(252, 312);
-  ctx.stroke();
-
-  // Animated Talking / Smiling Mouth
-  const mouthOpen = talking && Math.floor(elapsed * 9) % 2 === 0;
-  if (mouthOpen) {
-    ctx.fillStyle = "#9f1239";
-    ctx.beginPath();
-    ctx.ellipse(256, 362, 26, 22, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#fda4af";
-    ctx.beginPath();
-    ctx.ellipse(256, 372, 17, 10, 0, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(240, 344, 32, 7);
-  } else {
-    ctx.strokeStyle = "#881337";
-    ctx.lineWidth = 6.5;
-    ctx.beginPath();
-    ctx.arc(256, 352, 22, 0.22, Math.PI - 0.22);
-    ctx.stroke();
-  }
+  materials.push(mat);
+  return mat;
 }
 
 export function buildRamenScene(): RamenSceneHandle {
@@ -903,28 +814,32 @@ export function buildRamenScene(): RamenSceneHandle {
     });
   });
 
-  // Animated counter diners eating ramen: Jarvis and Friday
-  interface AnimatedDiner {
+  // Stark Industries Holographic Counter Terminals (J.A.R.V.I.S. & F.R.I.D.A.Y.)
+  interface HoloTerminal {
     who: AnimeCharacter;
     root: THREE.Group;
-    head: THREE.Group;
-    arm: THREE.Group;
-    faceCanvas: HTMLCanvasElement;
-    faceCtx: CanvasRenderingContext2D | null;
-    faceTex: THREE.CanvasTexture;
+    holoPlane: THREE.Mesh;
+    holoMat: THREE.ShaderMaterial;
+    ringA: THREE.Mesh;
+    ringB: THREE.Mesh;
+    core: THREE.Mesh;
     haloRing: THREE.Mesh;
   }
 
-  const diners: AnimatedDiner[] = [];
+  const holoTerminals: HoloTerminal[] = [];
   const steamWisps: { mesh: THREE.Mesh; baseY: number; baseX: number; phase: number }[] = [];
   const steamTex = trackTex(createSteamTexture());
 
-  const buildDiner = (who: AnimeCharacter, xPos: number) => {
+  const buildStarkTerminal = (who: AnimeCharacter, xPos: number) => {
+    const isJarvis = who === "jarvis";
+    const accentHex = isJarvis ? 0x38bdf8 : 0xc084fc;
+    const secondaryHex = isJarvis ? 0x0ea5e9 : 0xec4899;
+
     const root = new THREE.Group();
     root.position.set(xPos, 0, -0.42);
-    root.rotation.y = who === "jarvis" ? 0.12 : -0.14;
+    root.rotation.y = isJarvis ? 0.14 : -0.14;
 
-    // 4-Legged Carved Wooden Ramen Stool
+    // 4-Legged Carved Wooden Ramen Stool Base
     const seat = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.22, 0.2, 0.06, 18)), warmWoodMat);
     seat.position.y = 0.56;
     seat.castShadow = true;
@@ -943,15 +858,15 @@ export function buildRamenScene(): RamenSceneHandle {
       root.add(leg);
     });
 
-    // Subtle Talking Glow Ring Under Stool
+    // Subtle Floor Emitter Ring Under Stool
     const haloRing = new THREE.Mesh(
-      trackGeo(new THREE.RingGeometry(0.26, 0.31, 24)),
+      trackGeo(new THREE.RingGeometry(0.26, 0.31, 28)),
       trackMat(
         new THREE.MeshBasicMaterial({
-          color: who === "jarvis" ? 0x38bdf8 : 0xf472b6,
+          color: accentHex,
           side: THREE.DoubleSide,
           transparent: true,
-          opacity: 0.25,
+          opacity: 0.34,
         }),
       ),
     );
@@ -959,147 +874,87 @@ export function buildRamenScene(): RamenSceneHandle {
     haloRing.position.y = 0.018;
     root.add(haloRing);
 
-    // Torso & Clothing
-    const outfitColor = who === "jarvis" ? 0x1e3a8a : 0xbe123c;
-    const outfitMat = trackMat(new THREE.MeshStandardMaterial({ color: outfitColor, roughness: 0.68 }));
-    const torso = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.17, 0.26, 8, 16)), outfitMat);
-    torso.position.y = 0.88;
-    torso.castShadow = true;
-    root.add(torso);
+    // Anodized Stark Holographic Emitter Pedestal on Seat
+    const emitterBase = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.15, 0.19, 0.12, 16)), darkMetalMat);
+    emitterBase.position.y = 0.65;
+    emitterBase.castShadow = true;
+    root.add(emitterBase);
 
-    // Scarf / Collar Trim
-    const trimMat = trackMat(
-      new THREE.MeshStandardMaterial({ color: who === "jarvis" ? 0x38bdf8 : 0xfef3c7, roughness: 0.55 }),
+    const emitterLens = new THREE.Mesh(
+      trackGeo(new THREE.RingGeometry(0.05, 0.125, 24)),
+      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, side: THREE.DoubleSide, transparent: true, opacity: 0.9 })),
     );
-    const collar = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(0.115, 0.032, 10, 18)), trimMat);
-    collar.rotation.x = Math.PI / 2;
-    collar.position.y = 1.09;
-    root.add(collar);
+    emitterLens.rotation.x = -Math.PI / 2;
+    emitterLens.position.y = 0.715;
+    root.add(emitterLens);
 
-    // Neck & Curved Anime Head (Zero flat square face clipping!)
-    const skinColor = who === "jarvis" ? 0xffe2cb : 0xffe7d6;
-    const skinMat = trackMat(new THREE.MeshStandardMaterial({ color: skinColor, roughness: 0.58 }));
-
-    const headGroup = new THREE.Group();
-    headGroup.position.set(0, 1.32, 0.01);
-    root.add(headGroup);
-
-    const headBase = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.205, 24, 20)), skinMat);
-    headBase.scale.set(1, 0.96, 0.94);
-    headBase.castShadow = true;
-    headGroup.add(headBase);
-
-    // Ears
-    [-1, 1].forEach((side) => {
-      const ear = new THREE.Mesh(trackGeo(new THREE.SphereGeometry(0.042, 10, 10)), skinMat);
-      ear.scale.set(0.55, 1, 0.7);
-      ear.position.set(side * 0.2, -0.02, 0.01);
-      headGroup.add(ear);
-    });
-
-    // Curved Spherical Front Anime Face Texture Shell (seamlessly hugs rounded head!)
-    const faceCanvas = document.createElement("canvas");
-    faceCanvas.width = 512;
-    faceCanvas.height = 512;
-    const faceCtx = faceCanvas.getContext("2d");
-    if (faceCtx) drawAnimeFace(faceCtx, who, false, false, 0);
-    const faceTex = trackTex(new THREE.CanvasTexture(faceCanvas));
-    faceTex.colorSpace = THREE.SRGBColorSpace;
-
-    const faceShell = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(0.207, 28, 22, Math.PI * 0.18, Math.PI * 0.64, Math.PI * 0.2, Math.PI * 0.64)),
-      trackMat(new THREE.MeshStandardMaterial({ map: faceTex, roughness: 0.52 })),
+    // Upward Volumetric Projection Cone
+    const beamCone = new THREE.Mesh(
+      trackGeo(new THREE.CylinderGeometry(0.26, 0.11, 0.68, 20, 1, true)),
+      trackMat(
+        new THREE.MeshBasicMaterial({
+          color: secondaryHex,
+          transparent: true,
+          opacity: 0.11,
+          side: THREE.DoubleSide,
+          depthWrite: false,
+        }),
+      ),
     );
-    faceShell.scale.set(1, 0.96, 0.94);
-    headGroup.add(faceShell);
+    beamCone.position.y = 1.06;
+    root.add(beamCone);
 
-    // Back & Crown Anime Hair (Positioned strictly ABOVE brow & behind face!)
-    const hairMat = trackMat(
-      new THREE.MeshStandardMaterial({ color: who === "jarvis" ? 0x0f172a : 0x4c1d4b, roughness: 0.52 }),
+    // Rotating Dual Gyro Rings & Wireframe Lattice Core
+    const corePivot = new THREE.Group();
+    corePivot.position.set(0, 1.18, -0.04);
+    root.add(corePivot);
+
+    const ringA = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(0.26, 0.008, 8, 36)),
+      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, transparent: true, opacity: 0.65 })),
     );
-    const backHair = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(0.222, 22, 16, Math.PI * 0.92, Math.PI * 1.16, 0.08, Math.PI * 0.78)),
-      hairMat,
+    corePivot.add(ringA);
+
+    const ringB = new THREE.Mesh(
+      trackGeo(new THREE.TorusGeometry(0.31, 0.006, 8, 40)),
+      trackMat(new THREE.MeshBasicMaterial({ color: secondaryHex, transparent: true, opacity: 0.45 })),
     );
-    backHair.scale.set(1, 0.98, 0.96);
-    headGroup.add(backHair);
+    ringB.rotation.x = 0.72;
+    corePivot.add(ringB);
 
-    const crownCap = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(0.22, 22, 14, 0, Math.PI * 2, 0, Math.PI * 0.34)),
-      hairMat,
+    const core = new THREE.Mesh(
+      trackGeo(new THREE.IcosahedronGeometry(0.14, 1)),
+      trackMat(new THREE.MeshBasicMaterial({ color: accentHex, wireframe: true, transparent: true, opacity: 0.25 })),
     );
-    crownCap.position.y = 0.02;
-    headGroup.add(crownCap);
+    corePivot.add(core);
 
-    // Tapered Sculpted Bangs Above Forehead (leaving eyes 100% open & readable)
-    [-0.12, -0.05, 0.02, 0.09, 0.15].forEach((bx, bIdx) => {
-      const bang = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.044, 0.13, 8)), hairMat);
-      bang.position.set(bx, 0.145, 0.175);
-      bang.rotation.set(Math.PI + 0.32, 0, (bIdx - 2) * -0.14);
-      headGroup.add(bang);
-    });
-
-    if (who === "jarvis") {
-      [-2, -1, 0, 1, 2].forEach((i) => {
-        const tuft = new THREE.Mesh(trackGeo(new THREE.ConeGeometry(0.052, 0.15, 8)), hairMat);
-        tuft.position.set(i * 0.068, 0.22, -0.02 + Math.abs(i) * 0.015);
-        tuft.rotation.set(-0.18, 0, -i * 0.32);
-        headGroup.add(tuft);
-      });
-    } else {
-      [-1, 1].forEach((side) => {
-        const tail = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.054, 0.28, 6, 12)), hairMat);
-        tail.position.set(side * 0.24, -0.05, -0.05);
-        tail.rotation.z = side * 0.22;
-        headGroup.add(tail);
-        const bow = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.085, 0.05, 0.04)), neonPinkTubeMat);
-        bow.position.set(side * 0.21, 0.1, -0.02);
-        headGroup.add(bow);
-      });
-    }
-
-    // Resting Left Arm on Counter + Animated Eating Right Arm & Chopsticks
-    const leftArm = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.045, 0.22, 6, 10)), outfitMat);
-    leftArm.position.set(-0.19, 0.94, 0.16);
-    leftArm.rotation.x = Math.PI / 2.3;
-    root.add(leftArm);
-
-    const armPivot = new THREE.Group();
-    armPivot.position.set(0.19, 0.97, 0.12);
-    const rightForearm = new THREE.Mesh(trackGeo(new THREE.CapsuleGeometry(0.045, 0.2, 6, 10)), outfitMat);
-    rightForearm.position.set(0, -0.05, 0.13);
-    rightForearm.rotation.x = Math.PI / 2.4;
-    armPivot.add(rightForearm);
-
-    const stickMat = trackMat(new THREE.MeshStandardMaterial({ color: 0xfde68a, roughness: 0.45 }));
-    [0.014, -0.014].forEach((offset, sIdx) => {
-      const stick = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.007, 0.004, 0.32, 8)), stickMat);
-      stick.position.set(offset, -0.02, 0.29);
-      stick.rotation.set(Math.PI / 2.2, 0, sIdx === 0 ? 0.07 : -0.07);
-      armPivot.add(stick);
-    });
-
-    // Hanging Golden Ramen Noodles Held in Chopsticks
-    const noodleStrand = new THREE.Mesh(
-      trackGeo(new THREE.TorusKnotGeometry(0.032, 0.009, 18, 6)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.45 })),
+    // Photorealistic Bust Hologram Texture Plane
+    const portraitTex = trackTex(
+      texLoader.load(isJarvis ? "/ai/jarvis-hologram.jpg" : "/ai/friday-hologram.jpg"),
     );
-    noodleStrand.position.set(0, -0.04, 0.41);
-    armPivot.add(noodleStrand);
-    root.add(armPivot);
+    portraitTex.colorSpace = THREE.SRGBColorSpace;
+    const holoMat = createHoloPortraitMaterial(portraitTex, accentHex, materials);
+    const holoPlane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(0.46, 0.46)), holoMat);
+    holoPlane.position.set(0, 1.18, 0.06);
+    root.add(holoPlane);
 
-    // Compact Minimalist Nameplate Pill (clean, subtle, non-obstructive)
+    // Minimalist Stark AI Projection Badge
     const pillTex = trackTex(
-      createDirectionalSignTex(who.toUpperCase(), "CLICK TO TALK", who === "jarvis" ? "#38bdf8" : "#f472b6", "#f8fafc"),
+      createDirectionalSignTex(
+        isJarvis ? "J.A.R.V.I.S." : "F.R.I.D.A.Y.",
+        "OPEN STARK LAB",
+        isJarvis ? "#38bdf8" : "#c084fc",
+        "#f8fafc",
+      ),
     );
     const pillMesh = new THREE.Mesh(
-      trackGeo(new THREE.PlaneGeometry(0.42, 0.11)),
+      trackGeo(new THREE.PlaneGeometry(0.44, 0.11)),
       trackMat(new THREE.MeshBasicMaterial({ map: pillTex, transparent: true })),
     );
-    pillMesh.position.set(0, 1.66, 0.06);
+    pillMesh.position.set(0, 1.56, 0.08);
     root.add(pillMesh);
 
-    // Authentic Ceramic Ramen Bowl with Broth, Narutomaki, Chashu & Ajitama Egg!
+    // Ceramic Ramen Bowl Beside Each Terminal
     const bowlGroup = new THREE.Group();
     bowlGroup.position.set(xPos, 1.01, -0.01);
     const bowlLathePts = [
@@ -1113,7 +968,7 @@ export function buildRamenScene(): RamenSceneHandle {
     ];
     const bowlMesh = new THREE.Mesh(
       trackGeo(new THREE.LatheGeometry(bowlLathePts, 24)),
-      trackMat(new THREE.MeshStandardMaterial({ color: who === "jarvis" ? 0x1e293b : 0x881337, roughness: 0.25 })),
+      trackMat(new THREE.MeshStandardMaterial({ color: isJarvis ? 0x1e293b : 0x581c87, roughness: 0.25 })),
     );
     bowlMesh.castShadow = true;
     bowlGroup.add(bowlMesh);
@@ -1125,24 +980,9 @@ export function buildRamenScene(): RamenSceneHandle {
     broth.rotation.x = -Math.PI / 2;
     broth.position.y = 0.118;
     bowlGroup.add(broth);
-
-    const eggHalf = new THREE.Mesh(
-      trackGeo(new THREE.SphereGeometry(0.035, 10, 8)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xfef3c7, roughness: 0.35 })),
-    );
-    eggHalf.scale.set(1.1, 0.45, 0.85);
-    eggHalf.position.set(-0.06, 0.122, 0.03);
-    bowlGroup.add(eggHalf);
-
-    const naruto = new THREE.Mesh(
-      trackGeo(new THREE.CylinderGeometry(0.028, 0.028, 0.012, 12)),
-      trackMat(new THREE.MeshStandardMaterial({ color: 0xfda4af, roughness: 0.4 })),
-    );
-    naruto.position.set(0.06, 0.124, -0.02);
-    bowlGroup.add(naruto);
     scene.add(bowlGroup);
 
-    // Delicate Transparent Billboard Steam Wisps Rising Gently
+    // Rising Steam Wisps
     for (let s = 0; s < 3; s++) {
       const wisp = new THREE.Mesh(
         trackGeo(new THREE.PlaneGeometry(0.16, 0.18)),
@@ -1154,21 +994,21 @@ export function buildRamenScene(): RamenSceneHandle {
     }
 
     scene.add(root);
-    [headBase, faceShell, torso, pillMesh, bowlMesh].forEach((m) => {
+    [emitterBase, beamCone, holoPlane, pillMesh, bowlMesh].forEach((m) => {
       hotspots.push({
         mesh: m,
         station: "ramenChat",
         action: "chat",
         speaker: who,
-        title: who === "jarvis" ? "Talk with Jarvis" : "Talk with Friday",
+        title: isJarvis ? "Launch J.A.R.V.I.S. Stark Lab" : "Launch F.R.I.D.A.Y. Stark Lab",
       });
     });
 
-    diners.push({ who, root, head: headGroup, arm: armPivot, faceCanvas, faceCtx, faceTex, haloRing });
+    holoTerminals.push({ who, root, holoPlane, holoMat, ringA, ringB, core, haloRing });
   };
 
-  buildDiner("jarvis", -0.58);
-  buildDiner("friday", 0.42);
+  buildStarkTerminal("jarvis", -0.58);
+  buildStarkTerminal("friday", 0.42);
 
   // Left streetlamp post with frosted globes and directional signs
   const postGroup = new THREE.Group();
@@ -1474,7 +1314,6 @@ export function buildRamenScene(): RamenSceneHandle {
   });
 
   let talkingSpeaker: AnimeCharacter | null = null;
-  let lastFaceTick = -1;
 
   const setTheme = (theme: RoomTheme) => {
     winterBird.setTheme(theme);
@@ -1510,7 +1349,6 @@ export function buildRamenScene(): RamenSceneHandle {
 
   const setTalkingSpeaker = (speaker: AnimeCharacter | null) => {
     talkingSpeaker = speaker;
-    lastFaceTick = -1;
   };
 
   const update = (elapsed: number, delta: number) => {
@@ -1536,26 +1374,15 @@ export function buildRamenScene(): RamenSceneHandle {
       mat.opacity = Math.sin(cyc * Math.PI) * 0.44;
     }
 
-    const faceTick = Math.floor(elapsed * 9);
-    const shouldRedrawFace = faceTick !== lastFaceTick;
-    if (shouldRedrawFace) lastFaceTick = faceTick;
-
-    diners.forEach((d, idx) => {
-      const eatPhase = elapsed * 2.2 + idx * 1.8;
-      const lift = (Math.sin(eatPhase) + 1) * 0.5;
-      d.arm.rotation.x = -0.14 - lift * 0.52;
-      d.head.rotation.x = 0.06 - lift * 0.11;
-      d.head.rotation.y = Math.sin(elapsed * 0.85 + idx * 2.1) * 0.09;
-
-      const isTalking = talkingSpeaker === d.who;
-      d.root.position.y = isTalking ? Math.abs(Math.sin(elapsed * 7.5)) * 0.025 : 0;
-      (d.haloRing.material as THREE.MeshBasicMaterial).opacity = isTalking ? 0.88 : 0.24;
-
-      if (shouldRedrawFace && d.faceCtx) {
-        const blink = Math.floor(elapsed * 1.15 + idx * 1.7) % 5 === 0 && (elapsed * 1.15 + idx * 1.7) % 1 < 0.14;
-        drawAnimeFace(d.faceCtx, d.who, blink, isTalking, elapsed);
-        d.faceTex.needsUpdate = true;
-      }
+    holoTerminals.forEach((h, idx) => {
+      const isTalking = talkingSpeaker === h.who;
+      const mult = isTalking ? 2.4 : 1.0;
+      h.ringA.rotation.z = elapsed * 0.55 * mult + idx;
+      h.ringB.rotation.y = -elapsed * 0.45 * mult;
+      h.core.rotation.y = elapsed * 0.65 * mult;
+      h.holoPlane.position.y = 1.18 + Math.sin(elapsed * 1.8 + idx) * 0.025;
+      h.holoMat.uniforms.uBoost.value = isTalking ? 1.75 : 1.0;
+      (h.haloRing.material as THREE.MeshBasicMaterial).opacity = isTalking ? 0.92 : 0.34;
     });
   };
 
