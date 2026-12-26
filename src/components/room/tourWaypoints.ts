@@ -26,7 +26,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
   {
     id: "establishing-night",
     title: "Night View — Street Overview",
-    subtitle: "Cyber-ramen portfolio stall on wet reflective asphalt under neon lanterns and night sky.",
+    subtitle: "Late-evening ramen counter set on wet asphalt beneath warm hanging lanterns.",
     theme: "night",
     station: "overview",
     durationSec: 4.0,
@@ -37,8 +37,8 @@ export const TOUR_CHAPTERS: TourChapter[] = [
   },
   {
     id: "rooftop-night",
-    title: "Night Rooftop, Dish & Neon Bowl",
-    subtitle: "Glowing IFAJ'S RAMEN marquee, blinking satellite uplink dish, and rotating ramen ornament.",
+    title: "Rooftop Marquee, Dish & Neon Bowl",
+    subtitle: "Glowing IFAJ'S RAMEN signage, rooftop dish, and rotating ramen bowl ornament.",
     theme: "night",
     station: "overview",
     durationSec: 3.8,
@@ -50,7 +50,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
   {
     id: "diners-night",
     title: "J.A.R.V.I.S. & F.R.I.D.A.Y. Counter",
-    subtitle: "Anime AI companions dining on steaming ramen at the timber bar — click either to voice chat.",
+    subtitle: "Two AI assistants dining at the wooden ramen bar — click either to talk or ask questions.",
     theme: "night",
     station: "ramenChat",
     durationSec: 4.2,
@@ -64,7 +64,7 @@ export const TOUR_CHAPTERS: TourChapter[] = [
   {
     id: "fridge-night",
     title: "Chilled Project & Stack Cooler",
-    subtitle: "Neon-lit vending fridge stocked with clickable project & stack drinks (KhaasBazar, ZenSpace, etc.).",
+    subtitle: "Illuminated drink cooler stocked with project & stack cans (KrishiHaat, ZenSpace, FixMate).",
     theme: "night",
     station: "projects",
     durationSec: 4.0,
@@ -115,8 +115,8 @@ export const TOUR_CHAPTERS: TourChapter[] = [
   },
   {
     id: "day-flyaround-2d",
-    title: "Day View — 360° Exterior Flyaround -> 2D",
-    subtitle: "Full 360° daylight loop around every wall and rear unit before continuing into the 2D Portfolio tour.",
+    title: "Day View — 360° Exterior & 2D Mode",
+    subtitle: "Full 360° daylight loop around the ramen stall before transitioning into the 2D portfolio.",
     theme: "day",
     station: "overview",
     durationSec: 7.8,

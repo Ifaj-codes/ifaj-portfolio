@@ -98,7 +98,7 @@ export function ContactForm({ compact = false }: ContactFormProps) {
             minLength={2}
             value={name}
             onChange={(e) => setName(e.target.value)}
-            placeholder="e.g. Sarah Rahman"
+            placeholder="Your full name"
             className="min-h-11 w-full rounded-lg border px-3 text-sm focus:outline-none"
             style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)", color: "var(--ink)" }}
           />

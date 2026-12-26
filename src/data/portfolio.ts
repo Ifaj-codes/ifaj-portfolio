@@ -205,11 +205,11 @@ export const PROJECTS: ProjectItem[] = [
   {
     slug: "frame-production",
     title: "Frame Production",
-    subtitle: "Workforce Attendance & Workstation Telemetry Suite",
+    subtitle: "Workforce Attendance & Station Monitor Suite",
     category: "Full-Stack",
     featured: false,
     summary:
-      "Operations app tracking employee clock-ins, workstation telemetry, break approvals, leave requests, and monthly scorecards across 4 role tiers.",
+      "Operations app tracking employee clock-ins, workstation activity, break approvals, leave requests, and monthly scorecards across 4 role tiers.",
     architecture:
       "Electron 34 + React 19 Windows desktop client (with local JSON offline queue), React Web Admin Dashboard, and REST API backend.",
     highlights: [
@@ -268,6 +268,28 @@ export const EDUCATION: EducationItem[] = [
 
 export const CERTIFICATES: CertificateItem[] = [
   {
+    id: "baiust-prompt-eng",
+    title: "Team Leader — Prompt Engineering (Junior), BAIUST CSE Fall Fest 2025",
+    issuer: "BAIUST Computer Club",
+    date: "3–5 Nov 2025",
+    kind: "Competition",
+    badge: "BAIUST Computer Club · Junior",
+    detail: "Led team strategy in the Junior category of the Prompt Engineering segment.",
+    assetUrl: "/certs/baiust-fall-fest-2025-prompt-engineering.pdf",
+    assetType: "pdf",
+  },
+  {
+    id: "baiust-iupc-volunteer",
+    title: "Volunteer — IUPC Segment, BAIUST CSE Fest 2025",
+    issuer: "Department of CSE, BAIUST",
+    date: "5–6 May 2025",
+    kind: "Volunteer & Leadership",
+    badge: "Certificate of Appreciation",
+    detail: "Contributed to logistics and coordination for the Inter-University Programming Contest.",
+    assetUrl: "/certs/baiust-cse-fest-2025-volunteer.pdf",
+    assetType: "pdf",
+  },
+  {
     id: "cumilla-trail-ultra",
     title: "Cumilla Trail Ultra 2026 — 10KM Finisher",
     issuer: "Nexera Foundation / Magic Paradise",
@@ -288,28 +310,6 @@ export const CERTIFICATES: CertificateItem[] = [
     detail: "Completed the 7.5K category within official cut-off time (Gender Rank 368 / 634).",
     assetUrl: "/certs/cumilla-15k-run.jpg",
     assetType: "image",
-  },
-  {
-    id: "baiust-iupc-volunteer",
-    title: "Volunteer — IUPC Segment, BAIUST CSE Fest 2025",
-    issuer: "Department of CSE, BAIUST",
-    date: "5–6 May 2025",
-    kind: "Volunteer & Leadership",
-    badge: "Certificate of Appreciation",
-    detail: "Contributed to logistics and coordination for the Inter-University Programming Contest.",
-    assetUrl: "/certs/baiust-cse-fest-2025-volunteer.pdf",
-    assetType: "pdf",
-  },
-  {
-    id: "baiust-prompt-eng",
-    title: "Team Leader — Prompt Engineering (Junior), BAIUST CSE Fall Fest 2025",
-    issuer: "BAIUST Computer Club",
-    date: "3–5 Nov 2025",
-    kind: "Competition",
-    badge: 'Team "Vemom squad"',
-    detail: "Led team strategy in the Junior category of the Prompt Engineering segment.",
-    assetUrl: "/certs/baiust-fall-fest-2025-prompt-engineering.pdf",
-    assetType: "pdf",
   },
 ];
 

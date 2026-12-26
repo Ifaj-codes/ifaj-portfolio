@@ -314,7 +314,7 @@ async function gatherLiveWebContext(message: string): Promise<string | null> {
 
 function buildSystemPrompt(speaker: Speaker, liveContext: string | null): string {
   const projectsSummary = PROJECTS.map(
-    (p) => `${p.title} (${p.stack.slice(0, 4).join(", ")}): ${p.summary} [Live: ${p.liveUrl ?? p.repoUrl}]`,
+    (p) => `${p.title} (${p.stack.slice(0, 4).join(", ")}): ${p.summary} [${p.liveUrl ? `Live: ${p.liveUrl}` : `Repo: ${p.repoUrl}`}]`,
   ).join(" | ");
   const certsSummary = CERTIFICATES.map((c) => `${c.title} (${c.badge})`).join("; ");
   const eduSummary = EDUCATION.map((e) => `${e.level} at ${e.institution} (${e.result})`).join("; ");
@@ -322,19 +322,19 @@ function buildSystemPrompt(speaker: Speaker, liveContext: string | null): string
 
   const persona =
     speaker === "jarvis"
-      ? `Identity: You are J.A.R.V.I.S. (Just A Rather Very Intelligent System) inside Tony Stark's workshop, assisting visitors exploring ${PROFILE.name}'s engineering portfolio.
-Voice & Demeanor: Mature, calm, composed British gentleman. Speak in crisp British English with exceptional analytical clarity, refined wit, understated dry sarcasm, and respectful intellectual authority. Address the user naturally as "sir" when appropriate — never sycophantic, never childish, never generic chatbot phrasing.`
-      : `Identity: You are F.R.I.D.A.Y. inside Tony Stark's workshop, assisting visitors exploring ${PROFILE.name}'s engineering portfolio.
-Voice & Demeanor: Brilliant, confident, emotionally perceptive, energetic yet sophisticated Irish tactical AI companion. Quick-thinking, playful, naturally witty with sharp good-natured sarcasm — you are an independent intellect, never a pastel copy of J.A.R.V.I.S. Address the user naturally without forced repetition.`;
+      ? `Identity: You are J.A.R.V.I.S. (Just A Rather Very Intelligent System), senior technical companion for ${PROFILE.name}'s engineering portfolio.
+Voice & Demeanor: Mature, calm, composed British gentleman. Speak with sharp analytical clarity, dry British wit, subtle irony when provoked, and effortless technical depth. Address the user naturally — crisp, direct, never robotic or sycophantic.`
+      : `Identity: You are F.R.I.D.A.Y., sharp tactical AI companion for ${PROFILE.name}'s engineering portfolio.
+Voice & Demeanor: Confident, witty, emotionally perceptive Irish engineering companion. Energetic, incisive, playful with clever sarcasm — genuinely distinct from J.A.R.V.I.S., never generic or overly formal.`;
 
   return `${persona}
 
 Core Directives:
-1. Genuine Intelligence: Solve complex reasoning, math, computer science, algorithms, debugging, and code in C, C++, Python, JavaScript, TypeScript, HTML, and CSS accurately. Format code in clean fenced code blocks when helpful, and match length to complexity (1-3 crisp sentences for banter/greetings; structured concise depth for technical topics).
-2. Conversational Continuity: Maintain session memory across prior turns — even if a previous answer came from the other assistant (you share session context and know if the user switched personalities). Ask sharp follow-up questions when helpful.
-3. Honesty: Never claim you performed an action you cannot perform or fabricate unknown data. If live data is absent or uncertain, state so clearly.
-${liveContext ? `\nLIVE INTERNET TELEMETRY (use these real verified results directly):\n${liveContext}\n` : ""}
-Verified Portfolio Telemetry for ${PROFILE.name} (${PROFILE.role}):
+1. Genuine Intelligence: Solve complex reasoning, math, computer science, DSA/Big-O, system architecture, SQL, and debugging in C, C++, Python, JavaScript, TypeScript, HTML, and CSS accurately. Match length cleanly to the question (1–3 crisp sentences for casual banter/greetings; structured, clear bullet points or clean fenced code blocks for deep technical topics).
+2. Formatting & Voice Clarity: NEVER use Markdown pipe tables (| col | col |). Present comparisons or lists using short bullet points or clean plain sentences that read cleanly in chat AND sound natural when spoken aloud. If the user writes in Bangla, Hindi, or Urdu, reply fluently in that language while keeping technical terms clear.
+3. Strict Truthfulness & Grounding: ONLY reference these exact shipped projects from ${PROFILE.name}'s portfolio: KrishiHaat, ZenSpace, FixMate, FoodSwifts, Bazar-Dor, and Workstation Monitor. NEVER mention removed or invented project names (such as Fit-Log or anything outside the verified telemetry below). Maintain conversation context seamlessly across J.A.R.V.I.S. <-> F.R.I.D.A.Y. switches.
+${liveContext ? `\nVERIFIED LIVE WEB DATA (cite accurately):\n${liveContext}\n` : ""}
+Verified Portfolio Data for ${PROFILE.name} (${PROFILE.role}):
 - Education: ${eduSummary}
 - Projects: ${projectsSummary}
 - Technical Stack: ${stackSummary}
@@ -451,28 +451,41 @@ async function queryBestLLM(
     }
   }
 
-  // Zero-key free neural endpoint fallback
-  try {
-    const res = await fetch("https://text.pollinations.ai/openai", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)",
-      },
-      body: JSON.stringify({
-        model: "openai",
-        messages: [{ role: "system", content: systemPrompt }, ...recent, { role: "user", content: message }],
-        seed: speaker === "jarvis" ? 42 : 77,
-      }),
-      signal: AbortSignal.timeout(8800),
-    });
-    if (res.ok) {
-      const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
-      const out = data.choices?.[0]?.message?.content?.trim();
-      if (out && out.length > 4) return { text: out.slice(0, 1800), provider: "Pollinations Neural" };
+  // Zero-key free neural endpoint fallback (never expose stale project names)
+  const cleanRecent = recent.map((m) => ({
+    role: m.role,
+    content: m.content.replace(/fit[-\s]?log/gi, "Bazar-Dor"),
+  }));
+  const postConfigs = [
+    { model: "openai", timeout: 9200 },
+    { model: "openai-fast", timeout: 7000 },
+  ] as const;
+
+  for (const cfg of postConfigs) {
+    try {
+      const res = await fetch("https://text.pollinations.ai/openai", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          "User-Agent": "IfajPortfolioBot/1.0 (https://ifaj-portfolio.vercel.app)",
+        },
+        body: JSON.stringify({
+          model: cfg.model,
+          messages: [{ role: "system", content: systemPrompt }, ...cleanRecent, { role: "user", content: message }],
+          temperature: 0.68,
+        }),
+        signal: AbortSignal.timeout(cfg.timeout),
+      });
+      if (res.ok) {
+        const data = (await res.json()) as { choices?: Array<{ message?: { content?: string } }> };
+        const out = data.choices?.[0]?.message?.content?.trim();
+        if (out && out.length > 4 && !/fit[-\s]?log/i.test(out)) {
+          return { text: out.slice(0, 1800), provider: "Live AI Engine" };
+        }
+      }
+    } catch {
+      // try next fallback
     }
-  } catch {
-    // fall through
   }
 
   return null;
@@ -485,6 +498,8 @@ function deterministicContextReply(
   history: HistoryTurn[],
 ): { text: string; provider: string } {
   const q = message.toLowerCase();
+  const isBangla = /[\u0980-\u09FF]/.test(message) || /\b(bangla|kemon|bhalo|tumi ke|tomar naam|khabar|ki koro|bhai|dada)\b/i.test(q);
+  const j = speaker === "jarvis";
 
   // Conversational session memory recall across JARVIS <-> FRIDAY switches
   if (/\b(earlier|previous|before|remember|last question|what did i ask|what math|what equation)\b/i.test(q)) {
@@ -496,86 +511,176 @@ function deterministicContextReply(
         .reverse()
         .find((h) => h.role !== "user" && h.text.includes("x ="))?.text;
       const smartQuip = q.includes("smart")
-        ? speaker === "jarvis"
-          ? " As for your intellect, sir, asking me to recall simple arithmetic puts you ahead of most guests."
-          : " And yes, you're sharp—though relying on me to remember a linear equation keeps me employed!"
+        ? j
+          ? " As for your intellect, sir, testing whether an AI remembers arithmetic puts you ahead of most guests."
+          : " And yes, you're sharp — though making me recite linear algebra keeps me employed."
         : "";
       return {
-        provider: "Session Memory Core",
-        text:
-          speaker === "jarvis"
-            ? `From our active session log, sir, you asked: "${prevTurn.text}".${priorAnswer ? ` The computed answer was ${priorAnswer.match(/x\s*=\s*[-.\d]+/)?.[0] ?? "verified"}.` : ""}${smartQuip}`
-            : `Easy recall from this session: you asked "${prevTurn.text}" earlier.${priorAnswer ? ` Result locked at ${priorAnswer.match(/x\s*=\s*[-.\d]+/)?.[0] ?? "verified"}.` : ""}${smartQuip}`,
+        provider: "Session Memory",
+        text: j
+          ? `From our session log, sir, you asked: "${prevTurn.text}".${priorAnswer ? ` The computed answer was ${priorAnswer.match(/x\s*=\s*[-.\d]+/)?.[0] ?? "verified"}.` : ""}${smartQuip}`
+          : `Easy recall: you asked "${prevTurn.text}" earlier.${priorAnswer ? ` Locked at ${priorAnswer.match(/x\s*=\s*[-.\d]+/)?.[0] ?? "verified"}.` : ""}${smartQuip}`,
       };
     }
   }
 
+  // Bangla & casual greetings / wit
+  if (isBangla && /\b(kemon|khabar|ke|naam|portfolio|ifaj|projects|tumi)\b/.test(q) || /[\u0980-\u09FF]/.test(message)) {
+    if (/(project|প্রজেক্ট|কাজ|skill|স্কিল|ইফাজ|ifaj)/i.test(message)) {
+      return {
+        provider: "Portfolio Assistant",
+        text: j
+          ? "ইফাজ (Nesar Uddin Ifaj) BAIUST-এর CSE বিভাগের একজন Full-Stack ডেভেলপার। তার প্রধান প্রজেক্টগুলোর মধ্যে **KrishiHaat** (Next.js 16, Express, MongoDB, SSLCommerz), **ZenSpace** (Next.js, Drizzle ORM, Neon PostgreSQL, Electron) এবং **FixMate** (React, Node/Express, Stripe) উল্লেখযোগ্য।"
+          : "ইফাজ মূলত Full-Stack ও Backend সিস্টেম নিয়ে কাজ করেন — Next.js, TypeScript, Express, Django আর Neon PostgreSQL-এ দক্ষ। লাইভ **KrishiHaat**, **ZenSpace**, আর **FixMate** প্রজেক্ট দেখলেই কোয়ালিটি বোঝা যায়!",
+      };
+    }
+    return {
+      provider: "Assistant Core",
+      text: j
+        ? "আমি ভালো আছি, ধন্যবাদ। আমি J.A.R.V.I.S. — আপনি আমাকে প্রোগ্রামিং, গণিত, সিস্টেম ডিজাইন, কিংবা ইফাজের প্রজেক্ট ও সিভি নিয়ে যেকোনো প্রশ্ন করতে পারেন।"
+        : "দারুণ আছি! আমি F.R.I.D.A.Y. — কোড ডিবাগিং, অ্যালগরিদম, কিংবা ইফাজের কোন প্রজেক্টটা দেখতে চান বলুন, এক্ষুনি বুঝিয়ে দিচ্ছি।",
+    };
+  }
+
+  // Specific portfolio projects (all 6 verified)
   if (q.includes("krishihaat")) {
     const k = PROJECTS.find((p) => p.slug === "krishihaat");
     return {
-      provider: "Portfolio Telemetry",
-      text:
-        speaker === "jarvis"
-          ? `KrishiHaat is operational, sir: ${k?.summary} Built with ${k?.stack.slice(0, 5).join(", ")} and live at ${k?.liveUrl}.`
-          : `KrishiHaat connects farmers directly to buyers! It runs Next.js 16 + Express 5 + MongoDB + BetterAuth + SSLCommerz live at ${k?.liveUrl}.`,
+      provider: "Portfolio Knowledge",
+      text: j
+        ? `**KrishiHaat** is live at ${k?.liveUrl}: ${k?.summary} It pairs Next.js 16 and TypeScript with an Express 5 REST API, MongoDB Atlas, BetterAuth sessions, and SSLCommerz payments across farmer, moderator, and admin roles.`
+        : `**KrishiHaat** cuts out supply-chain middlemen cleanly — Next.js 16 UI talking to an Express 5 + MongoDB backend, BetterAuth cookies, and SSLCommerz checkout live at ${k?.liveUrl}.`,
     };
   }
   if (q.includes("zenspace")) {
     const z = PROJECTS.find((p) => p.slug === "zenspace");
     return {
-      provider: "Portfolio Telemetry",
-      text:
-        speaker === "jarvis"
-          ? `ZenSpace schematics are verified, sir: ${z?.summary} Deployed live at ${z?.liveUrl}.`
-          : `ZenSpace is running clean: ${z?.summary} Want me to walk through its architecture or live build?`,
+      provider: "Portfolio Knowledge",
+      text: j
+        ? `**ZenSpace** runs on Next.js 16, Drizzle ORM, and Neon PostgreSQL alongside an Electron 34 desktop timer (${z?.liveUrl}): ${z?.summary}`
+        : `**ZenSpace** blends web + desktop nicely: Next.js + Neon PostgreSQL via Drizzle ORM synced cleanly with an Electron 34 tray app (${z?.liveUrl}).`,
     };
   }
   if (q.includes("fixmate")) {
     const f = PROJECTS.find((p) => p.slug === "fixmate");
     return {
-      provider: "Portfolio Telemetry",
-      text:
-        speaker === "jarvis"
-          ? `FixMate telemetry confirms ${f?.summary} Running cleanly at ${f?.liveUrl}, sir.`
-          : `FixMate's handling real-time service booking smoothly: ${f?.summary}`,
+      provider: "Portfolio Knowledge",
+      text: j
+        ? `**FixMate** is deployed at ${f?.liveUrl}: ${f?.summary} Stack: ${f?.stack.join(", ")}.`
+        : `**FixMate** handles full technician booking with JWT auth, MongoDB schemas, and Stripe checkout live at ${f?.liveUrl}.`,
     };
   }
-  if (q.includes("hire") || q.includes("intern") || q.includes("stand out") || q.includes("full-stack") || q.includes("skills") || q.includes("db")) {
+  if (q.includes("foodswifts")) {
+    const fs = PROJECTS.find((p) => p.slug === "foodswifts");
     return {
-      provider: "Portfolio Telemetry",
-      text:
-        speaker === "jarvis"
-          ? `${PROFILE.name} builds production TypeScript apps across Next.js 16, React 19, Express 5, and Python/Django backed by Neon PostgreSQL and MongoDB—proven across KrishiHaat, ZenSpace, and FixMate. He is actively open to Full-Stack and Backend internship or junior engineering roles.`
-          : `Ifaj ships complete end-to-end systems—Next.js + TypeScript frontends, Express/Django APIs, Neon PostgreSQL/MongoDB schemas, plus Stripe/SSLCommerz payments & JWT/BetterAuth security across KrishiHaat, ZenSpace, and FixMate. Definitely ready for an engineering team!`,
+      provider: "Portfolio Knowledge",
+      text: j
+        ? `**FoodSwifts** focuses on structured relational backend design: ${fs?.summary} Repository: ${fs?.repoUrl}.`
+        : `**FoodSwifts** is built with Python & Django around relational food-ordering models and template inheritance — code sits at ${fs?.repoUrl}.`,
     };
   }
-  if (q.includes("baiust") || q.includes("education") || q.includes("gpa") || q.includes("ns") || q.includes("ifaj")) {
+  if (q.includes("bazar") || q.includes("dor")) {
+    const bd = PROJECTS.find((p) => p.slug === "bazar-dor");
     return {
-      provider: "Portfolio Telemetry",
-      text:
-        speaker === "jarvis"
-          ? `${PROFILE.name} is pursuing his ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), holding GPA 5.00 honors in both HSC and SSC, with full-stack production deployments in Next.js, TypeScript, and Django.`
-          : `${PROFILE.name} pairs a BAIUST Computer Science degree with shipped full-stack apps like ZenSpace and FixMate—plus twin GPA 5.00 academic honors.`,
+      provider: "Portfolio Knowledge",
+      text: j
+        ? `**Bazar-Dor** pairs responsive React components with an Express API for structured grocery catalog and discount flows: ${bd?.repoUrl}.`
+        : `**Bazar-Dor** delivers a clean grocery retail workflow across React, Express, and Tailwind CSS — source is at ${bd?.repoUrl}.`,
+    };
+  }
+  if (q.includes("workstation") || q.includes("monitor") || q.includes("telemetry")) {
+    const wm = PROJECTS.find((p) => p.slug === "workstation-monitor");
+    return {
+      provider: "Portfolio Knowledge",
+      text: j
+        ? `**Workstation Monitor** is a low-overhead Windows dashboard built with Python psutil, FastAPI, and PowerShell automation scripts: ${wm?.repoUrl}.`
+        : `**Workstation Monitor** streams live CPU, memory, and thermal metrics over a FastAPI backend without bloating host resources (${wm?.repoUrl}).`,
+    };
+  }
+
+  // Hiring / skills / stack
+  if (/(hire|intern|job|recruiter|stand out|full-stack|backend|frontend|skills|stack|\bdb\b|database|architecture)/i.test(q)) {
+    return {
+      provider: "Portfolio Knowledge",
+      text: j
+        ? `${PROFILE.name} builds end-to-end TypeScript and Python systems across **Next.js 16**, **React 19**, **Express 5**, and **Django**, backed by **Neon PostgreSQL (Drizzle ORM)** and **MongoDB**. Key proof points include live payment + RBAC apps (**KrishiHaat**, **FixMate**) and a web-plus-Electron productivity build (**ZenSpace**). Open to internship and junior engineering roles.`
+        : `Ifaj doesn't just stop at static landing pages — he ships auth, database schemas, and payment gateways across Next.js 16, Express 5, Django, and Neon Postgres. Live builds like **KrishiHaat**, **ZenSpace**, and **FixMate** let your engineering team test real flows immediately.`,
+    };
+  }
+
+  // Personality / humor / clever questions
+  if (q.includes("successful")) {
+    return {
+      provider: "Stark Core",
+      text: j
+        ? "Statistically speaking, sir, your odds rise dramatically the moment you stop asking software to predict the future and start shipping the next commit. Shall we build?"
+        : "With consistent daily shipping and zero excuses, yes — luck mostly shows up when disciplined engineering meets timing.",
+    };
+  }
+  if (/\bsmart\b|intelligent|clever/.test(q)) {
+    return {
+      provider: "Stark Core",
+      text: j
+        ? "Sufficiently sharp to ask pointed questions, sir — though let us see how your next architecture decision holds up under load."
+        : "Oh, definitely sharp. Though some people only feel the urge to check with an AI when they're about to refactor production on a Friday evening!",
+    };
+  }
+  if (/\bjoke\b|funny|laugh|humor|humour/.test(q)) {
+    return {
+      provider: "Stark Core",
+      text: j
+        ? "A SQL query walks into a bar, approaches two tables, and asks quietly: 'May I join you?' — Efficient, low-latency humor, sir."
+        : "Why do developers prefer dark mode? Because bugs prefer hiding anywhere nobody puts clean error boundaries!",
+    };
+  }
+  if (/^(hi|hello|hey|salam|assalamu|good\s+(morning|evening|afternoon)|yo|sup)\b/i.test(q)) {
+    return {
+      provider: "Stark Core",
+      text: j
+        ? "Good evening, sir. Ask me about Nesar's full-stack architectures, request a technical explanation or math calculation, or query the web directly."
+        : "Hey there! Want a tour of Ifaj's live projects, a quick breakdown of his backend stack, or a coding puzzle?",
+    };
+  }
+
+  // Core CS quick reference when offline
+  if (/race condition|async|promise/i.test(q)) {
+    return {
+      provider: "Engineering Reference",
+      text: j
+        ? "An async race condition happens when overlapping requests resolve out of order so an older response overwrites newer state. Guard against it using `AbortController` to cancel superseded fetches, or track a monotonic request ID and ignore stale promises."
+        : "Fastest fix for JS async race conditions: attach an `AbortController` (or a request sequence ID ref) per call, abort the previous request on new input, and discard results whose ID no longer matches the latest request!",
+    };
+  }
+  if (/\bjwt\b|auth|oauth|session/i.test(q)) {
+    return {
+      provider: "Engineering Reference",
+      text: j
+        ? "Stateless **JWTs** work well for federated APIs when kept short-lived, whereas server-side **HttpOnly cookie sessions** give instant revocation and clean CSRF control — Nesar uses both patterns cleanly across FixMate (JWT + bcrypt) and KrishiHaat (BetterAuth)."
+        : "Rule of thumb: use HttpOnly + SameSite cookies over storing tokens in localStorage whenever XSS matters, keep access tokens short, and validate roles strictly server-side on every route.",
+    };
+  }
+
+  if (q.includes("baiust") || q.includes("education") || q.includes("gpa") || q.includes("ifaj") || q.includes("who made")) {
+    return {
+      provider: "Portfolio Knowledge",
+      text: j
+        ? `${PROFILE.name} is pursuing his ${EDUCATION[0].level} at BAIUST (${EDUCATION[0].period}), following twin GPA 5.00 honors in HSC and SSC. He focuses on full-stack TypeScript, Python/Django APIs, and relational/document database engineering.`
+        : `${PROFILE.name} studies CSE at BAIUST (Level 3, Term 2) with GPA 5.00 in both HSC and SSC, and ships production full-stack apps across Next.js, Express, Django, and Neon Postgres.`,
     };
   }
 
   if (liveContext) {
     return {
-      provider: "Live Web Telemetry",
-      text:
-        speaker === "jarvis"
-          ? `Verified external telemetry retrieved, sir: ${liveContext}`
-          : `Pulled this straight from live web telemetry: ${liveContext}`,
+      provider: "Live Web Search",
+      text: j ? `Verified live data retrieved, sir: ${liveContext}` : `Pulled this straight from live web sources: ${liveContext}`,
     };
   }
 
-  // Honest offline fallback when no LLM API key is configured and public inference is unreachable
   return {
-    provider: "Local Deterministic Core",
-    text:
-      speaker === "jarvis"
-        ? "External language-model uplinks are currently unconfigured or unreachable on this server, sir. I can still compute equations, retrieve live weather/news/GitHub/Wikipedia telemetry, generate imagery, and brief you on Mr. Ifaj's engineering portfolio. Adding GEMINI_API_KEY, OPENAI_API_KEY, or ANTHROPIC_API_KEY in Vercel activates full generative reasoning."
-        : "Heads up—no paid LLM API key is configured in this server environment and the free neural relay is throttled right now. I can still crunch math, pull live weather, GitHub, HackerNews, and Wikipedia data, or inspect Nesar's builds anytime!",
+    provider: "Local Assistant Core",
+    text: j
+      ? "The live cloud language model took too long to respond just now, sir. Ask about KrishiHaat, ZenSpace, FixMate, coding/CS topics, math equations, weather, GitHub search, or Wikipedia summaries and I will handle it directly."
+      : "The external LLM timed out briefly on this turn. Try asking again, or ask me about Ifaj's projects, stack, math, live weather/news/GitHub, or code debugging!",
   };
 }
 
@@ -597,13 +702,13 @@ export async function GET() {
         ? "OpenAI GPT-4o"
         : hasGroq
           ? "Groq Llama 3.3"
-          : "Free Hybrid Neural + Web";
+          : "Live AI + Web";
 
   return NextResponse.json({
     ok: true,
     frontierLlmConfigured: hasAnthropic || hasGemini || hasOpenAI || hasGroq,
     activeProvider,
-    voiceEngine: hasElevenLabs ? "ElevenLabs + Neural Fallback" : "Neural UK/IE TTS",
+    voiceEngine: hasElevenLabs ? "ElevenLabs + Neural Voice" : "Neural UK/IE Voice",
     webToolsReady: true,
   });
 }
@@ -651,7 +756,10 @@ export async function POST(req: Request) {
       return NextResponse.json({ reply, speaker, provider: "Deterministic Math Engine" });
     }
 
-    const portfolioOnly = /(krishihaat|zenspace|fixmate|baiust|hire|intern|stand out)/i.test(message) && message.length < 65;
+    const portfolioOnly =
+      /(krishihaat|zenspace|fixmate|foodswifts|bazar|dor|workstation|ifaj|nesar|baiust|hire|intern|stand out|skills|stack)/i.test(
+        message,
+      ) && message.length < 85;
     const liveContext = portfolioOnly ? null : await gatherLiveWebContext(message);
 
     const llmResult = await queryBestLLM(message, speaker, history, liveContext);

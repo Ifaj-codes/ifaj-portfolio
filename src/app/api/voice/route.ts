@@ -25,22 +25,30 @@ const VOICE_PROFILES = {
 
 function sanitizeSpeechText(raw: string): string {
   const cleaned = raw
-    .replace(/```[\s\S]*?```/g, " Code block omitted for clarity. ")
+    .replace(/```[\s\S]*?```/g, " Code example is ready on screen. ")
     .replace(/https?:\/\/\S+/g, "")
-    .replace(/[*_`#>~|[\]()]/g, " ")
+    .replace(/\|+/g, ", ")
+    .replace(/[-_]{2,}/g, " ")
+    .replace(/[*`#>~[\]()]/g, " ")
     .replace(/&/g, " and ")
     .replace(/</g, " ")
     .replace(/>/g, " ")
     .replace(/=/g, " equals ")
     .replace(/\+/g, " plus ")
     .replace(/["']/g, "")
+    .replace(/\s*,\s*,+/g, ", ")
     .replace(/\s+/g, " ")
     .trim();
 
-  if (cleaned.length <= 360) return cleaned;
-  const slice = cleaned.slice(0, 360);
-  const lastPeriod = Math.max(slice.lastIndexOf(". "), slice.lastIndexOf("! "), slice.lastIndexOf("? "));
-  if (lastPeriod > 140) return slice.slice(0, lastPeriod + 1).trim();
+  if (cleaned.length <= 460) return cleaned;
+  const slice = cleaned.slice(0, 460);
+  const lastPeriod = Math.max(
+    slice.lastIndexOf(". "),
+    slice.lastIndexOf("! "),
+    slice.lastIndexOf("? "),
+    slice.lastIndexOf("। "),
+  );
+  if (lastPeriod > 150) return slice.slice(0, lastPeriod + 1).trim();
   return slice.trim();
 }
 
@@ -58,7 +66,7 @@ function splitSpeechChunks(text: string, maxLen = 175): string[] {
     }
   }
   if (cur.trim()) chunks.push(cur.trim());
-  return chunks.slice(0, 3);
+  return chunks.slice(0, 4);
 }
 
 async function tryElevenLabs(text: string, speaker: "jarvis" | "friday"): Promise<ArrayBuffer | null> {
@@ -118,7 +126,7 @@ async function tryOpenAiTts(text: string, speaker: "jarvis" | "friday"): Promise
 
 async function synthesizeEdgeTts(voice: string, text: string, pitch: string, rate: string): Promise<Buffer> {
   const tts = new MsEdgeTTS();
-  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_96KBITRATE_MONO_MP3);
+  await tts.setMetadata(voice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
   const { audioStream } = tts.toStream(text, { pitch, rate });
 
   const chunks: Buffer[] = [];
@@ -126,7 +134,7 @@ async function synthesizeEdgeTts(voice: string, text: string, pitch: string, rat
     const timer = setTimeout(() => {
       tts.close();
       reject(new Error("TTS stream timeout"));
-    }, 3600);
+    }, 5200);
 
     audioStream.on("data", (chunk: Buffer) => chunks.push(chunk));
     audioStream.on("end", () => {

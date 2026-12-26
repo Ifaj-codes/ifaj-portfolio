@@ -90,8 +90,8 @@ export function HeroSection() {
             </div>
             <div>
               <span className="block font-mono text-[10.5px] uppercase tracking-wider">Open Source</span>
-              <span className="mt-1 block text-sm font-medium" style={{ color: "var(--ink)" }}>
-                23 Public GitHub Repos
+              <span className="mt-1 block text-sm font-medium whitespace-nowrap" style={{ color: "var(--ink)" }}>
+                24 Public GitHub Repos
               </span>
             </div>
           </div>

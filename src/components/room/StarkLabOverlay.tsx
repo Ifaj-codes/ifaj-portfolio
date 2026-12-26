@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
   Activity,
   ArrowLeft,
@@ -73,17 +73,17 @@ interface StarkLabOverlayProps {
   onClose: () => void;
 }
 
-const SESSION_KEY = "stark-ai-session-v2";
+const SESSION_KEY = "stark-ai-session-v3";
 
 function makeGreetingTurn(who: StarkPersona): ChatTurn {
   return {
     id: nextId("init"),
     role: who,
-    provider: "Stark Core",
+    provider: "Ready",
     text:
       who === "jarvis"
-        ? "Workshop acoustics and neural uplinks are calibrated, sir. Ask about software engineering, computer science, mathematical proofs, live world telemetry, or Mr. Ifaj's shipped architectures."
-        : "Tactical HUD online and all uplinks clear. Ask me about full-stack builds, code debugging, live tech headlines, or throw a tough problem my way.",
+        ? "Good day, sir. Ask me about Nesar's full-stack architecture, code debugging, computer science, math, or live web information."
+        : "Online and ready! Want a fast tour of Ifaj's shipped builds, a backend architecture breakdown, or help solving a technical problem?",
   };
 }
 
@@ -91,8 +91,8 @@ const INITIAL_TURNS: ChatTurn[] = [
   {
     id: "stark-init-1",
     role: "jarvis",
-    provider: "Stark Core",
-    text: "Workshop acoustics and neural uplinks are calibrated, sir. Ask about software engineering, computer science, mathematical proofs, live world telemetry, or Mr. Ifaj's shipped architectures.",
+    provider: "Ready",
+    text: "Good day, sir. Ask me about Nesar's full-stack architecture, code debugging, computer science, math, or live web information.",
   },
 ];
 
@@ -100,16 +100,120 @@ const QUICK_PROMPTS: Record<StarkPersona, string[]> = {
   jarvis: [
     "Summarize Ifaj's full-stack & DB skills",
     "Explain KrishiHaat & ZenSpace architecture",
-    "Jarvis, am I going to become successful?",
+    "Compare JWT vs HttpOnly session auth",
     "Solve 3x + 7 = 28",
   ],
   friday: [
     "Why should we hire Ifaj for an internship?",
     "What makes FixMate & KrishiHaat stand out?",
-    "Friday, do you think I'm smart?",
     "Debug an async race condition in JS",
+    "Explain Bazar-Dor & FoodSwifts",
   ],
 };
+
+function renderInlineMarkdown(text: string): ReactNode[] {
+  const parts = text.split(/(`[^`]+`|\*\*[^*]+\*\*|\*[^*]+\*)/g);
+  return parts.map((part, i) => {
+    if (part.startsWith("`") && part.endsWith("`") && part.length >= 2) {
+      return (
+        <code
+          key={i}
+          className="rounded bg-white/10 px-1 py-0.5 font-mono text-[0.9em] text-sky-200"
+        >
+          {part.slice(1, -1)}
+        </code>
+      );
+    }
+    if (part.startsWith("**") && part.endsWith("**") && part.length >= 4) {
+      return (
+        <strong key={i} className="font-semibold text-white">
+          {part.slice(2, -2)}
+        </strong>
+      );
+    }
+    if (part.startsWith("*") && part.endsWith("*") && part.length >= 2) {
+      return (
+        <em key={i} className="italic text-slate-200">
+          {part.slice(1, -1)}
+        </em>
+      );
+    }
+    return <span key={i}>{part}</span>;
+  });
+}
+
+function FormattedChatMessage({ raw }: { raw: string }) {
+  const blocks = raw.split(/(```[\s\S]*?```)/g);
+  return (
+    <div className="space-y-1.5 leading-relaxed">
+      {blocks.map((block, bIdx) => {
+        if (block.startsWith("```") && block.endsWith("```")) {
+          const inner = block.slice(3, -3).replace(/^[a-zA-Z0-9_-]+\n/, "");
+          return (
+            <pre
+              key={bIdx}
+              className="overflow-x-auto rounded-xl border border-white/10 bg-black/60 p-2.5 font-mono text-[11.5px] leading-relaxed text-sky-100"
+            >
+              <code>{inner.trim()}</code>
+            </pre>
+          );
+        }
+
+        const lines = block
+          .split("\n")
+          .map((l) => l.trimEnd())
+          .filter((l, idx, arr) => l !== "" || (idx > 0 && arr[idx - 1] !== ""));
+
+        return (
+          <div key={bIdx} className="space-y-1">
+            {lines.map((line, lIdx) => {
+              const trimmed = line.trim();
+              if (!trimmed) return <div key={lIdx} className="h-1" />;
+
+              // Cleanly format accidental pipe table rows into readable inline bullets instead of showing raw | --- |
+              if (/^\|[\s:-]+\|$/.test(trimmed)) return null;
+              if (trimmed.startsWith("|") && trimmed.endsWith("|")) {
+                const cells = trimmed
+                  .slice(1, -1)
+                  .split("|")
+                  .map((c) => c.trim())
+                  .filter(Boolean);
+                if (cells.length === 0) return null;
+                return (
+                  <p key={lIdx} className="flex gap-1.5 text-[12.5px]">
+                    <span className="text-slate-400">•</span>
+                    <span>{renderInlineMarkdown(cells.join(" — "))}</span>
+                  </p>
+                );
+              }
+
+              const headingMatch = trimmed.match(/^#{1,4}\s+(.+)$/);
+              if (headingMatch) {
+                return (
+                  <p key={lIdx} className="pt-0.5 font-semibold text-white">
+                    {renderInlineMarkdown(headingMatch[1])}
+                  </p>
+                );
+              }
+
+              const bulletMatch = trimmed.match(/^(?:[-*•]|\d+\.)\s+(.+)$/);
+              if (bulletMatch) {
+                return (
+                  <p key={lIdx} className="flex gap-2">
+                    <span className="select-none text-slate-400">•</span>
+                    <span className="flex-1">{renderInlineMarkdown(bulletMatch[1])}</span>
+                  </p>
+                );
+              }
+
+              return <p key={lIdx}>{renderInlineMarkdown(trimmed)}</p>;
+            })}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
 
 let seqCounter = 0;
 function nextId(prefix: string): string {
@@ -197,6 +301,10 @@ export function StarkLabOverlay({
   });
 
   const audioRef = useRef<HTMLAudioElement | null>(null);
+  const activeObjectUrlRef = useRef<string | null>(null);
+  const mediaSourceRef = useRef<MediaElementAudioSourceNode | null>(null);
+  const speakAbortRef = useRef<AbortController | null>(null);
+  const playSessionIdRef = useRef<number>(0);
   const analyserRef = useRef<AnalyserNode | null>(null);
   const speechPulseRef = useRef<number>(0);
   const pulseTimerRef = useRef<number | null>(null);
@@ -204,6 +312,23 @@ export function StarkLabOverlay({
   const scrollRef = useRef<HTMLDivElement>(null);
   const abortControllerRef = useRef<AbortController | null>(null);
   const sendMessageRef = useRef<(raw: string) => Promise<void>>(async () => {});
+
+  // Preload browser speechSynthesis voices early so fallback voices are populated on first message
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const warm = () => {
+      try {
+        window.speechSynthesis.getVoices();
+      } catch {
+        // ignore
+      }
+    };
+    warm();
+    window.speechSynthesis.addEventListener?.("voiceschanged", warm);
+    return () => {
+      window.speechSynthesis.removeEventListener?.("voiceschanged", warm);
+    };
+  }, []);
 
   // Persist shared session history cleanly across switches and refreshes within tab
   useEffect(() => {
@@ -242,11 +367,35 @@ export function StarkLabOverlay({
   }, []);
 
   const stopSpeech = useCallback(() => {
+    playSessionIdRef.current += 1;
+    speakAbortRef.current?.abort();
+    speakAbortRef.current = null;
     clearPulseSimulation();
     analyserRef.current = null;
+    if (mediaSourceRef.current) {
+      try {
+        mediaSourceRef.current.disconnect();
+      } catch {
+        // ignore
+      }
+      mediaSourceRef.current = null;
+    }
     if (audioRef.current) {
-      audioRef.current.pause();
+      const a = audioRef.current;
+      a.onended = null;
+      a.onerror = null;
+      a.pause();
+      a.src = "";
+      try {
+        a.load();
+      } catch {
+        // ignore
+      }
       audioRef.current = null;
+    }
+    if (activeObjectUrlRef.current) {
+      URL.revokeObjectURL(activeObjectUrlRef.current);
+      activeObjectUrlRef.current = null;
     }
     if (typeof window !== "undefined" && "speechSynthesis" in window) {
       window.speechSynthesis.cancel();
@@ -348,30 +497,53 @@ export function StarkLabOverlay({
       if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
       const voices = window.speechSynthesis.getVoices();
       const maleBritish =
-        voices.find((v) => /Google UK English Male|Daniel|Ryan|George/i.test(v.name)) ??
-        voices.find((v) => v.lang === "en-GB" && !/Female|Hazel|Libby|Sonia/i.test(v.name));
+        voices.find((v) => /Google UK English Male|Daniel|Ryan|George|David|Mark/i.test(v.name)) ??
+        voices.find((v) => v.lang.startsWith("en-GB") && !/Female|Hazel|Libby|Sonia/i.test(v.name)) ??
+        voices.find((v) => v.lang.startsWith("en") && /Male|Guy|Andrew|Christopher/i.test(v.name)) ??
+        voices.find((v) => v.lang.startsWith("en")) ??
+        voices[0];
       const femaleIrish =
-        voices.find((v) => /Emily|Moira|Google UK English Female|Hazel|Samantha|Victoria/i.test(v.name)) ??
-        voices.find((v) => v.lang.startsWith("en-IE") || v.lang.startsWith("en-GB"));
+        voices.find((v) => /Emily|Moira|Google UK English Female|Hazel|Sonia|Libby|Samantha|Victoria|Aria|Zira/i.test(v.name)) ??
+        voices.find((v) => (v.lang.startsWith("en-IE") || v.lang.startsWith("en-GB")) && !/Male|Ryan|Daniel/i.test(v.name)) ??
+        voices.find((v) => v.lang.startsWith("en")) ??
+        voices[0];
 
       const chosen = who === "jarvis" ? maleBritish : femaleIrish;
       if (!chosen) return false;
 
-      const cleanForSpeech = text.replace(/```[\s\S]*?```/g, " Code block ready on screen. ").slice(0, 420);
+      // Short, clean speech segments prevent Chromium's 15s speechSynthesis stall bug
+      const cleanForSpeech = text
+        .replace(/```[\s\S]*?```/g, " Code example is shown on screen. ")
+        .replace(/\|+/g, ", ")
+        .replace(/[*`#>~[\]()]/g, " ")
+        .replace(/\s+/g, " ")
+        .trim()
+        .slice(0, 340);
+
+      if (!cleanForSpeech) return false;
+
+      const sessionId = playSessionIdRef.current;
+      try {
+        window.speechSynthesis.cancel();
+      } catch {
+        // ignore
+      }
+
       const utt = new SpeechSynthesisUtterance(cleanForSpeech);
       utt.voice = chosen;
-      utt.pitch = voicePreset === "deep" ? 0.84 : voicePreset === "crisp" ? 1.06 : who === "jarvis" ? 0.9 : 1.04;
-      utt.rate = voicePreset === "crisp" ? 1.04 : who === "jarvis" ? 0.95 : 1.02;
+      utt.pitch = voicePreset === "deep" ? 0.84 : voicePreset === "crisp" ? 1.06 : who === "jarvis" ? 0.88 : 1.06;
+      utt.rate = voicePreset === "crisp" ? 1.05 : who === "jarvis" ? 0.96 : 1.03;
 
       setAiState("speaking");
       onTalkingChange(who);
-      // Drive realistic syllable cadence pulse for lip-sync during Web Speech playback
+      clearPulseSimulation();
       pulseTimerRef.current = window.setInterval(() => {
         const nowT = performance.now() * 0.012;
         speechPulseRef.current = 0.25 + Math.abs(Math.sin(nowT)) * 0.45 + Math.abs(Math.cos(nowT * 1.7)) * 0.3;
       }, 40);
 
       utt.onend = () => {
+        if (sessionId !== playSessionIdRef.current) return;
         clearPulseSimulation();
         onTalkingChange(null);
         setAiState("idle");
@@ -380,11 +552,21 @@ export function StarkLabOverlay({
         }
       };
       utt.onerror = () => {
+        if (sessionId !== playSessionIdRef.current) return;
         clearPulseSimulation();
         onTalkingChange(null);
         setAiState("idle");
       };
-      window.speechSynthesis.speak(utt);
+      window.setTimeout(() => {
+        if (sessionId !== playSessionIdRef.current) return;
+        try {
+          window.speechSynthesis.speak(utt);
+        } catch {
+          clearPulseSimulation();
+          onTalkingChange(null);
+          setAiState("idle");
+        }
+      }, 35);
       return true;
     },
     [clearPulseSimulation, handsFree, onTalkingChange, speechSupported, startListening, voicePreset],
@@ -395,6 +577,10 @@ export function StarkLabOverlay({
       stopSpeech();
       if (muted) return;
 
+      const sessionId = playSessionIdRef.current;
+      const controller = new AbortController();
+      speakAbortRef.current = controller;
+
       setAiState("speaking");
       onTalkingChange(who);
 
@@ -402,82 +588,137 @@ export function StarkLabOverlay({
         const res = await fetch("/api/voice", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
           body: JSON.stringify({ text, speaker: who, preset: voicePreset }),
         });
+
+        if (sessionId !== playSessionIdRef.current) return;
 
         const engine = res.headers.get("X-Voice-Engine") ?? "";
         const isBangla = /[\u0980-\u09FF]/.test(text);
 
-        // If server had to use Google REST fallback (female UK) for JARVIS English, prefer genuine UK Male desktop voice when available
+        // If server fell back to Google REST (UK female voice) for JARVIS English, prefer a crisp male desktop voice if available
         if (engine === "google-rest" && who === "jarvis" && !isBangla) {
-          if (speakWithBrowserVoice(text, who)) return;
+          const voices = typeof window !== "undefined" && "speechSynthesis" in window ? window.speechSynthesis.getVoices() : [];
+          const hasMaleVoice = voices.some((v) => /Google UK English Male|Daniel|Ryan|George|David|Mark/i.test(v.name));
+          if (hasMaleVoice && speakWithBrowserVoice(text, who)) return;
         }
 
         if (res.ok) {
           const blob = await res.blob();
+          if (sessionId !== playSessionIdRef.current || blob.size < 100) return;
+
           const url = URL.createObjectURL(blob);
+          activeObjectUrlRef.current = url;
           const audio = new Audio(url);
+          audio.preload = "auto";
           audioRef.current = audio;
 
-          // Connect live AnalyserNode for genuine FFT-driven lip sync + 3D core spectrum
+          // Warm shared AudioContext cleanly; ONLY pipe through createMediaElementSource if context is actively running so playback can never mute silently!
+          let wiredAnalyser = false;
           const ctx = getSharedAudioContext();
           if (ctx) {
             try {
-              const src = ctx.createMediaElementSource(audio);
-              const hp = ctx.createBiquadFilter();
-              hp.type = "highpass";
-              hp.frequency.value = 125;
+              if (ctx.state === "suspended") {
+                await Promise.race([
+                  ctx.resume(),
+                  new Promise<void>((r) => window.setTimeout(r, 150)),
+                ]);
+              }
+              if (sessionId !== playSessionIdRef.current) return;
+              if (ctx.state === "running") {
+                const src = ctx.createMediaElementSource(audio);
+                mediaSourceRef.current = src;
 
-              const presence = ctx.createBiquadFilter();
-              presence.type = "peaking";
-              presence.frequency.value = 2650;
-              presence.Q.value = 1.15;
-              presence.gain.value = 3.2;
+                const hp = ctx.createBiquadFilter();
+                hp.type = "highpass";
+                hp.frequency.value = 115;
 
-              const analyser = ctx.createAnalyser();
-              analyser.fftSize = 64;
-              analyser.smoothingTimeConstant = 0.72;
-              analyserRef.current = analyser;
+                const presence = ctx.createBiquadFilter();
+                presence.type = "peaking";
+                presence.frequency.value = 2650;
+                presence.Q.value = 1.15;
+                presence.gain.value = 2.8;
 
-              src.connect(hp);
-              hp.connect(presence);
-              presence.connect(analyser);
-              analyser.connect(ctx.destination);
+                const analyser = ctx.createAnalyser();
+                analyser.fftSize = 64;
+                analyser.smoothingTimeConstant = 0.72;
+                analyserRef.current = analyser;
+
+                src.connect(hp);
+                hp.connect(presence);
+                presence.connect(analyser);
+                analyser.connect(ctx.destination);
+                wiredAnalyser = true;
+              }
             } catch {
               analyserRef.current = null;
+              wiredAnalyser = false;
             }
           }
 
+          if (!wiredAnalyser) {
+            clearPulseSimulation();
+            pulseTimerRef.current = window.setInterval(() => {
+              const nowT = performance.now() * 0.014;
+              speechPulseRef.current = 0.25 + Math.abs(Math.sin(nowT)) * 0.48 + Math.abs(Math.cos(nowT * 1.6)) * 0.25;
+            }, 40);
+          }
+
           playHudTone(who, "chime");
-          audio.onended = () => {
-            URL.revokeObjectURL(url);
+
+          const cleanupAudio = (shouldContinueHandsFree: boolean) => {
+            if (sessionId !== playSessionIdRef.current) return;
+            clearPulseSimulation();
             analyserRef.current = null;
+            if (mediaSourceRef.current) {
+              try {
+                mediaSourceRef.current.disconnect();
+              } catch {
+                // ignore
+              }
+              mediaSourceRef.current = null;
+            }
+            if (activeObjectUrlRef.current === url) {
+              URL.revokeObjectURL(url);
+              activeObjectUrlRef.current = null;
+            }
+            if (audioRef.current === audio) {
+              audioRef.current = null;
+            }
             onTalkingChange(null);
             setAiState("idle");
-            if (handsFree && speechSupported) {
+            if (shouldContinueHandsFree && handsFree && speechSupported) {
               window.setTimeout(() => startListening(), 280);
             }
           };
+
+          audio.onended = () => cleanupAudio(true);
           audio.onerror = () => {
-            URL.revokeObjectURL(url);
-            analyserRef.current = null;
-            onTalkingChange(null);
-            setAiState("idle");
+            cleanupAudio(false);
+            if (sessionId === playSessionIdRef.current) {
+              speakWithBrowserVoice(text, who);
+            }
           };
+
           await audio.play();
           return;
         }
-      } catch {
-        // Fallback below
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError" || sessionId !== playSessionIdRef.current) {
+          return;
+        }
       }
 
+      if (sessionId !== playSessionIdRef.current) return;
       if (!speakWithBrowserVoice(text, who)) {
+        clearPulseSimulation();
         analyserRef.current = null;
         onTalkingChange(null);
         setAiState("idle");
       }
     },
-    [handsFree, muted, onTalkingChange, speakWithBrowserVoice, speechSupported, startListening, stopSpeech, voicePreset],
+    [clearPulseSimulation, handsFree, muted, onTalkingChange, speakWithBrowserVoice, speechSupported, startListening, stopSpeech, voicePreset],
   );
 
   const sendMessage = useCallback(
@@ -682,7 +923,7 @@ export function StarkLabOverlay({
                 color: diagnostics?.frontierLlmConfigured ? "#86efac" : "#cbd5e1",
               }}
             >
-              {diagnostics?.activeProvider ?? "Checking neural uplink..."}
+              {diagnostics?.activeProvider ?? "Connecting AI..."}
             </span>
           </div>
 
@@ -709,7 +950,7 @@ export function StarkLabOverlay({
                 {isJarvis ? "J.A.R.V.I.S." : "F.R.I.D.A.Y."}
               </p>
               <p className="text-[10.5px] text-slate-400">
-                {isJarvis ? "UK Analytical System · Hologram MK-IV" : "Irish Tactical AI · Neural Core"}
+                {isJarvis ? "British Male AI · Calm Analytical" : "Irish Female AI · Tactical & Agile"}
               </p>
             </div>
 
@@ -946,7 +1187,11 @@ export function StarkLabOverlay({
                       </div>
                     )}
 
-                    <p className="whitespace-pre-wrap">{t.text}</p>
+                    {isUser ? (
+                      <p className="whitespace-pre-wrap">{t.text}</p>
+                    ) : (
+                      <FormattedChatMessage raw={t.text} />
+                    )}
 
                     {t.imageUrl && (
                       <div className="mt-2.5 overflow-hidden rounded-xl border border-white/15 bg-black/50">

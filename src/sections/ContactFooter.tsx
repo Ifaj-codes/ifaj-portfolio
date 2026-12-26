@@ -21,7 +21,7 @@ export function ContactFooter() {
   };
 
   return (
-    <footer id="contact" className="border-t pt-14 pb-10 sm:pt-16" style={{ borderColor: "var(--border)" }}>
+    <footer id="contact" className="border-t pt-14 pb-28 sm:pt-16 sm:pb-24" style={{ borderColor: "var(--border)" }}>
       <div className="flex items-end justify-between gap-4">
         <div className="max-w-2xl">
           <p className="font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
@@ -136,7 +136,7 @@ export function ContactFooter() {
 
       {/* Oversized editorial wordmark */}
       <div className="mt-14 overflow-hidden border-t pt-8" style={{ borderColor: "var(--border)" }}>
-        <p className="footer-wordmark select-none font-semibold tracking-tight">
+        <p className="footer-wordmark font-serif select-none font-semibold tracking-tight">
           {PROFILE.shortName}
           <span style={{ color: "var(--accent)" }}>.</span>
         </p>

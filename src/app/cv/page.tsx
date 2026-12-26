@@ -53,9 +53,18 @@ export default function CvPage() {
           <p className="mt-0.5 text-sm font-medium print:text-xs" style={{ color: "var(--accent)" }}>
             {PROFILE.role} · BAIUST Computer Science &amp; Engineering (3rd Year, 2nd Semester)
           </p>
-          <p className="mt-1.5 font-mono text-[11px] leading-relaxed print:text-[10px]" style={{ color: "var(--muted)" }}>
-            {PROFILE.location} · {PROFILE.email} · {PROFILE.phones[0]} · ifaj-portfolio.vercel.app/?mode=2d ·
-            github.com/Ifaj-codes · linkedin.com/in/nesar-uddin-ifaj-0a8567446
+          <p className="mt-1.5 flex flex-wrap gap-x-2 gap-y-0.5 font-mono text-[11px] leading-relaxed print:text-[10px]" style={{ color: "var(--muted)" }}>
+            <span className="whitespace-nowrap">{PROFILE.location}</span>
+            <span>·</span>
+            <span className="whitespace-nowrap">{PROFILE.email}</span>
+            <span>·</span>
+            <span className="whitespace-nowrap">{PROFILE.phones[0]}</span>
+            <span>·</span>
+            <span className="whitespace-nowrap">ifaj-portfolio.vercel.app/?mode=2d</span>
+            <span>·</span>
+            <span className="whitespace-nowrap">github.com/Ifaj-codes</span>
+            <span>·</span>
+            <span className="whitespace-nowrap">linkedin.com/in/nesar-uddin-ifaj-0a8567446</span>
           </p>
         </header>
 
@@ -89,7 +98,7 @@ export default function CvPage() {
           <div className="mt-2 space-y-2.5 print:mt-1.5 print:space-y-2">
             {CV_PROJECTS.map((p) => (
               <div key={p.slug}>
-                <div className="flex flex-wrap items-baseline justify-between gap-2">
+                <div className="flex flex-col gap-0.5">
                   <h3 className="text-xs font-semibold sm:text-sm print:text-[11.5px]">
                     {p.title} — <span className="font-normal">{p.subtitle}</span>
                   </h3>
@@ -114,11 +123,11 @@ export default function CvPage() {
           </h2>
           <div className="mt-1.5 space-y-1 text-xs sm:text-sm print:space-y-0.5 print:text-[11px]">
             {EDUCATION.map((edu) => (
-              <div key={edu.level} className="flex flex-wrap justify-between gap-2">
+              <div key={edu.level} className="flex flex-col justify-between gap-0.5 sm:flex-row sm:items-baseline sm:gap-4 print:flex-row print:items-baseline print:gap-4">
                 <span>
                   <strong>{edu.level}</strong> — {edu.institution}
                 </span>
-                <span className="font-mono text-[11px] print:text-[10px]" style={{ color: "var(--muted)" }}>
+                <span className="shrink-0 whitespace-nowrap font-mono text-[11px] print:text-[10px]" style={{ color: "var(--muted)" }}>
                   {edu.result} ({edu.period})
                 </span>
               </div>

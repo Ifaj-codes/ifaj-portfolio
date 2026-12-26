@@ -44,7 +44,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
       onClick={onClose}
     >
       <div
-        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-6 shadow-xl sm:p-8"
+        className="max-h-[90vh] w-full max-w-2xl overflow-y-auto rounded-2xl border p-6 shadow-xl sm:p-8 [scrollbar-width:thin] [scrollbar-color:rgba(148,163,184,0.38)_transparent]"
         style={{ backgroundColor: "var(--card)", borderColor: "var(--border-strong)" }}
         onClick={(e) => e.stopPropagation()}
       >
@@ -87,14 +87,14 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div className="rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
             <p className="font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-              01 // Scope &amp; Goal
+              Scope &amp; Goal
             </p>
             <p className="mt-1.5 text-sm leading-relaxed">{project.summary}</p>
           </div>
 
           <div className="rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
             <p className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-              <Layers className="h-3.5 w-3.5" /> 02 // System Architecture
+              <Layers className="h-3.5 w-3.5" /> System Architecture
             </p>
             <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
               {project.architecture}
@@ -129,7 +129,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
 
         <div className="mt-5 rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
           <p className="font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-            03 // Key Engineering Outcomes
+            Key Engineering Outcomes
           </p>
           <ul className="mt-2.5 space-y-2">
             {project.highlights.map((item) => (
@@ -156,7 +156,7 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
         {project.demoAccounts && project.demoAccounts.length > 0 && (
           <div className="mt-5 rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
             <p className="font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-              04 // Demo Login Credentials
+              Demo Login Credentials
             </p>
             <div className="mt-2.5 space-y-2">
               {project.demoAccounts.map((cred) => (

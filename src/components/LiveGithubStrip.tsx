@@ -45,7 +45,7 @@ export function LiveGithubStrip() {
       <div className="flex flex-wrap items-center justify-between gap-2 pb-4 font-mono text-xs">
         <div className="flex items-center gap-2">
           <GitHubIcon className="h-3.5 w-3.5" />
-          <span className="font-medium">Live GitHub Telemetry</span>
+          <span className="font-medium">Recent GitHub Activity</span>
           <span style={{ color: "var(--muted)" }}>· @{data.username}</span>
         </div>
 
@@ -70,10 +70,10 @@ export function LiveGithubStrip() {
               {repo.name}
               <ArrowUpRight className="h-3 w-3 opacity-50 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
             </span>
-            <span className="truncate text-xs sm:col-span-6" style={{ color: "var(--muted)" }}>
+            <span className="truncate text-xs sm:col-span-5" style={{ color: "var(--muted)" }}>
               {repo.description}
             </span>
-            <span className="font-mono text-[11px] sm:col-span-2 sm:text-right" style={{ color: "var(--muted)" }}>
+            <span className="whitespace-nowrap font-mono text-[11px] sm:col-span-3 sm:text-right" style={{ color: "var(--muted)" }}>
               {repo.language} · {repo.updatedAt}
             </span>
           </a>

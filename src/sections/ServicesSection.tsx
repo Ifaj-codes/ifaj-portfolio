@@ -14,7 +14,7 @@ const ARCHITECTURE_NOTES = [
   {
     topic: "Offline Queues & Hybrid Fallbacks",
     detail:
-      "Frame Production persists desktop workstation logs into a local JSON queue before sync, while Stark AI combines live web/Gemini inference with deterministic local verification.",
+      "Frame Production persists desktop attendance check-ins into a local JSON queue before sync, while Stark AI combines live web and cloud LLM answers with local verification.",
   },
 ];
 
@@ -26,7 +26,7 @@ export function ServicesSection() {
           Engineering Practice
         </p>
         <h2 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
-          First-principles architecture across database, API, and interface.
+          End-to-end architecture across database, API, and interface.
         </h2>
       </div>
 

@@ -21,8 +21,8 @@ export interface FridgeDrink {
 const FRIDGE_DRINKS: FridgeDrink[] = [
   {
     id: "drink-krishihaat",
-    drinkName: "Harvest Mint Sparkler",
-    flavorTag: "Cold-Pressed Agri Fizz",
+    drinkName: "Harvest Mint Soda",
+    flavorTag: "Craft Yuzu Fizz",
     subject: "KrishiHaat",
     category: "Projects",
     accent: "#4ade80",
@@ -35,7 +35,7 @@ const FRIDGE_DRINKS: FridgeDrink[] = [
   {
     id: "drink-zenspace",
     drinkName: "Zen Matcha Soda",
-    flavorTag: "Sparkling Matcha Tonic",
+    flavorTag: "Sparkling Matcha",
     subject: "ZenSpace",
     category: "Projects",
     accent: "#22c55e",
@@ -48,7 +48,7 @@ const FRIDGE_DRINKS: FridgeDrink[] = [
   {
     id: "drink-fixmate",
     drinkName: "Volt Citrus Fizz",
-    flavorTag: "Electric Blue Citrus",
+    flavorTag: "Blue Citrus Soda",
     subject: "FixMate",
     category: "Projects",
     accent: "#38bdf8",
@@ -60,8 +60,8 @@ const FRIDGE_DRINKS: FridgeDrink[] = [
   },
   {
     id: "drink-devstack",
-    drinkName: "Amber Nitro Brew",
-    flavorTag: "Cold Brew Espresso Can",
+    drinkName: "Amber Espresso Can",
+    flavorTag: "Cold Brew Coffee",
     subject: "Dev Stack Builder",
     category: "Projects",
     accent: "#f97316",
@@ -74,19 +74,19 @@ const FRIDGE_DRINKS: FridgeDrink[] = [
   {
     id: "drink-frame",
     drinkName: "Obsidian Cola",
-    flavorTag: "Craft Nitro Cola",
+    flavorTag: "Classic Craft Cola",
     subject: "Frame Production",
     category: "Projects",
     accent: "#94a3b8",
     bottleBg: "linear-gradient(160deg, #0f172a 0%, #334155 100%)",
-    features: ["Electron 34 Windows app", "Workstation telemetry & breaks", "Offline JSON queue sync", "4-tier role permissions"],
+    features: ["Electron 34 Windows app", "Desktop attendance & breaks", "Offline JSON queue sync", "4-tier role permissions"],
     targetSection: "work",
     projectSlug: "frame-production",
   },
   {
     id: "drink-foodswifts",
     drinkName: "Crimson Ginger Ale",
-    flavorTag: "Spiced Ginger Draft",
+    flavorTag: "Spiced Ginger Soda",
     subject: "FoodSwifts & Django",
     category: "Projects",
     accent: "#f87171",
@@ -98,7 +98,7 @@ const FRIDGE_DRINKS: FridgeDrink[] = [
   {
     id: "drink-frontend-next",
     drinkName: "Arctic Ramune Glass",
-    flavorTag: "Classic Marble Soda",
+    flavorTag: "Japanese Marble Soda",
     subject: "Next.js 16 & React 19",
     category: "Frontend",
     accent: "#38bdf8",
@@ -108,8 +108,8 @@ const FRIDGE_DRINKS: FridgeDrink[] = [
   },
   {
     id: "drink-frontend-ts",
-    drinkName: "Cobalt Blue Tonic",
-    flavorTag: "Botanical Dry Tonic",
+    drinkName: "Cobalt Tonic",
+    flavorTag: "Dry Lemon Tonic",
     subject: "TypeScript & Tailwind",
     category: "Frontend",
     accent: "#60a5fa",
@@ -119,8 +119,8 @@ const FRIDGE_DRINKS: FridgeDrink[] = [
   },
   {
     id: "drink-backend-pg",
-    drinkName: "Slate Mineral Reserve",
-    flavorTag: "Chilled Sparkling Water",
+    drinkName: "Slate Mineral Water",
+    flavorTag: "Sparkling Spring",
     subject: "PostgreSQL & Neon",
     category: "Backend",
     accent: "#34d399",
@@ -130,9 +130,9 @@ const FRIDGE_DRINKS: FridgeDrink[] = [
   },
   {
     id: "drink-backend-api",
-    drinkName: "Emerald Herbal Craft",
-    flavorTag: "Botanical Cold Infusion",
-    subject: "Django, Express & REST",
+    drinkName: "Emerald Oolong",
+    flavorTag: "Cold Brew Tea",
+    subject: "Django & Express APIs",
     category: "Backend",
     accent: "#4ade80",
     bottleBg: "linear-gradient(160deg, #14532d 0%, #15803d 100%)",
@@ -268,18 +268,18 @@ export function DrinkFridgeModal({
                 }}
               >
                 <div>
-                  <div className="flex items-start gap-3.5">
+                  <div className="flex items-start gap-3">
                     {/* Stylized Chilled Can Illustration */}
                     <div
-                      className="relative flex h-20 w-12 shrink-0 flex-col items-center justify-between overflow-hidden rounded-xl border shadow-md"
+                      className="relative flex h-20 w-14 shrink-0 flex-col items-center justify-between overflow-hidden rounded-xl border shadow-md"
                       style={{
                         background: d.bottleBg,
                         borderColor: "rgba(255,255,255,0.25)",
                       }}
                     >
                       <div className="h-2 w-full bg-stone-200/80" />
-                      <span className="px-1 text-center font-mono text-[8.5px] font-bold leading-tight text-white uppercase">
-                        {d.subject.split(" ")[0]}
+                      <span className="max-w-full px-1 text-center font-mono text-[7px] font-bold leading-tight tracking-tighter text-white uppercase break-all">
+                        {d.subject.split(" ")[0].slice(0, 8)}
                       </span>
                       <div className="mb-1 h-1 w-8 rounded-full bg-white/45" />
                     </div>
@@ -311,10 +311,10 @@ export function DrinkFridgeModal({
                   </ul>
                 </div>
 
-                <div className="mt-3 flex items-center justify-between pt-1 text-[11px] font-medium text-amber-300">
-                  <span>Open 2D Page →</span>
+                <div className="mt-3 flex items-center justify-between gap-2 pt-1 text-[11px] font-medium text-amber-300">
+                  <span className="shrink-0 whitespace-nowrap">Open 2D Page →</span>
                   {d.liveUrl && (
-                    <span className="truncate pl-2 font-mono text-[10px] text-stone-400">
+                    <span className="min-w-0 truncate text-right font-mono text-[10px] text-stone-400">
                       {d.liveUrl.replace("https://", "")}
                     </span>
                   )}

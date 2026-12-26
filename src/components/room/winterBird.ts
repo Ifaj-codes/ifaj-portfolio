@@ -142,8 +142,8 @@ export function buildWinterBird(
 
   birdGroup.scale.setScalar(1.42);
 
-  // Perch coordinate directly on top edge of IFAJ'S RAMEN sign (-0.32, 3.81, -0.25)
-  const perchPos = new THREE.Vector3(-0.18, 3.94, -0.25);
+  // Perch coordinate atop the right half of IFAJ'S RAMEN sign top rim, clear of lettering
+  const perchPos = new THREE.Vector3(0.42, 3.89, -0.25);
   let active = false;
   let singUntil = 0;
   let lastElapsed = 0;

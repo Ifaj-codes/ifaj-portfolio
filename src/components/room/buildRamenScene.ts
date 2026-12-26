@@ -636,7 +636,7 @@ export function buildRamenScene(): RamenSceneHandle {
         map: marqueeTex,
         emissiveMap: marqueeTex,
         emissive: new THREE.Color(0xffffff),
-        emissiveIntensity: 1.45,
+        emissiveIntensity: 0.96,
         roughness: 0.25,
       }),
     ),
@@ -1140,13 +1140,13 @@ export function buildRamenScene(): RamenSceneHandle {
     bowlGroup.add(naruto);
     scene.add(bowlGroup);
 
-    // Delicate Transparent Billboard Steam Wisps Rising Gently
+    // Delicate Transparent Billboard Steam Wisps Rising Gently (offset forward clear of faces)
     for (let s = 0; s < 3; s++) {
       const wisp = new THREE.Mesh(
-        trackGeo(new THREE.PlaneGeometry(0.16, 0.18)),
-        trackMat(new THREE.MeshBasicMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: 0.45, side: THREE.DoubleSide })),
+        trackGeo(new THREE.PlaneGeometry(0.14, 0.16)),
+        trackMat(new THREE.MeshBasicMaterial({ map: steamTex, transparent: true, depthWrite: false, opacity: 0.36, side: THREE.DoubleSide })),
       );
-      wisp.position.set(xPos + (s - 1) * 0.04, 1.2 + s * 0.12, 0);
+      wisp.position.set(xPos + (s - 1) * 0.04, 1.18 + s * 0.11, 0.08);
       scene.add(wisp);
       steamWisps.push({ mesh: wisp, baseY: 1.18, baseX: xPos, phase: s * 0.33 + (who === "friday" ? 0.5 : 0) });
     }
@@ -1417,7 +1417,7 @@ export function buildRamenScene(): RamenSceneHandle {
   const arcTex = trackTex(createDirectionalSignTex("CONTACT", "CV · GITHUB · EMAIL", "#fb923c", "#ffffff"));
   const arcScreen = new THREE.Mesh(
     trackGeo(new THREE.PlaneGeometry(0.54, 0.36)),
-    trackMat(new THREE.MeshStandardMaterial({ map: arcTex, emissiveMap: arcTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 1.25 })),
+    trackMat(new THREE.MeshStandardMaterial({ map: arcTex, emissiveMap: arcTex, emissive: new THREE.Color(0xffffff), emissiveIntensity: 0.85 })),
   );
   arcScreen.position.set(0, 1.22, 0.285);
   arcScreen.rotation.x = -0.18;
