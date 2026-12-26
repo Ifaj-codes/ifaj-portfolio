@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Box, Compass, Cpu } from "lucide-react";
+import { Box, Compass, Sparkles } from "lucide-react";
 import { CommandPalette } from "@/components/CommandPalette";
 import { MotionChrome } from "@/components/MotionChrome";
 import { Sidebar } from "@/components/Sidebar";
@@ -110,27 +110,30 @@ export function PortfolioWorkspace() {
       <Sidebar onOpenPalette={() => setPaletteOpen(true)} />
 
       {!tour2DActive && (
-        <div className="fixed right-4 bottom-4 z-40 flex items-center gap-2 sm:right-6 sm:bottom-6">
+        <div
+          className="fixed right-4 bottom-4 z-40 flex items-center gap-1 rounded-2xl border p-1.5 shadow-xl backdrop-blur-xl sm:right-6 sm:bottom-6"
+          style={{
+            backgroundColor: "var(--surface)",
+            borderColor: "var(--border-strong)",
+            color: "var(--text)",
+          }}
+        >
           <button
             type="button"
             onClick={handleStart2DTour}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold shadow-md transition-transform hover:-translate-y-0.5"
-            style={{
-              backgroundColor: "var(--surface)",
-              color: "var(--accent)",
-              borderColor: "var(--border-strong)",
-            }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+            style={{ color: "var(--text)" }}
           >
-            <Compass className="h-3.5 w-3.5" /> 2D Tour
+            <Compass className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} /> 2D Tour
           </button>
 
           <button
             type="button"
             onClick={() => setLabOpen(true)}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold shadow-md transition-transform hover:-translate-y-0.5"
-            style={{ backgroundColor: "#030917", color: "#38bdf8", borderColor: "rgba(56, 189, 248, 0.45)" }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition-opacity hover:opacity-85"
+            style={{ backgroundColor: "var(--card)", color: "var(--accent)" }}
           >
-            <Cpu className="h-3.5 w-3.5" /> Stark AI
+            <Sparkles className="h-3.5 w-3.5" /> Stark AI
           </button>
 
           <button
@@ -140,8 +143,8 @@ export function PortfolioWorkspace() {
               setTour2DActive(false);
               setViewMode("3d");
             }}
-            className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-medium shadow-md transition-transform hover:-translate-y-0.5"
-            style={{ backgroundColor: "var(--ink)", color: "var(--bg)", borderColor: "var(--border)" }}
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-opacity hover:opacity-90"
+            style={{ backgroundColor: "var(--ink)", color: "var(--bg)" }}
           >
             <Box className="h-3.5 w-3.5" /> Enter 3D Studio
           </button>

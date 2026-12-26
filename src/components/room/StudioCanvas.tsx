@@ -12,13 +12,13 @@ import {
   ChevronLeft,
   ChevronRight,
   Compass,
-  Cpu,
   FileText,
   LayoutList,
   Moon,
   Pause,
   Play,
   RotateCcw,
+  Sparkles,
   Square,
   Sun,
   Volume2,
@@ -500,18 +500,22 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
   const isNight = roomTheme === "night";
   const glassStyle = isNight
     ? {
-        backgroundColor: "rgba(9, 11, 18, 0.8)",
-        borderColor: "rgba(255, 255, 255, 0.16)",
-        color: "#f8fafc",
+        backgroundColor: "rgba(20, 17, 22, 0.78)",
+        borderColor: "rgba(255, 240, 224, 0.12)",
+        color: "#faf5ee",
+        boxShadow: "0 12px 32px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.08)",
       }
     : {
-        backgroundColor: "rgba(255, 255, 255, 0.97)",
-        borderColor: "rgba(15, 23, 42, 0.18)",
-        color: "#0f172a",
-        boxShadow: "0 4px 14px rgba(15, 23, 42, 0.1)",
+        backgroundColor: "rgba(253, 250, 244, 0.93)",
+        borderColor: "rgba(87, 69, 52, 0.14)",
+        color: "#1c1917",
+        boxShadow: "0 10px 26px rgba(45, 33, 22, 0.1), inset 0 1px 0 rgba(255, 255, 255, 0.95)",
       };
-  const subTextColor = isNight ? "rgba(203, 213, 225, 0.82)" : "#475569";
-  const blurClass = isNight ? "backdrop-blur-md" : "";
+  const subTextColor = isNight ? "rgba(231, 222, 211, 0.68)" : "rgba(68, 60, 52, 0.72)";
+  const hairlineDivider = isNight ? "rgba(255, 240, 224, 0.14)" : "rgba(68, 60, 52, 0.14)";
+  const warmAccentBg = isNight ? "rgba(251, 191, 36, 0.14)" : "rgba(234, 88, 12, 0.1)";
+  const warmAccentText = isNight ? "#fcd34d" : "#c2410c";
+  const blurClass = isNight ? "backdrop-blur-xl" : "backdrop-blur-md";
 
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
@@ -521,72 +525,95 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       {/* Smooth 3D Initialization Overlay */}
       {!sceneReady && (
         <div
-          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 transition-opacity duration-300"
-          style={{ backgroundColor: isNight ? "#020309" : "#dbe7f2", color: isNight ? "#f8fafc" : "#0f172a" }}
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3.5 transition-opacity duration-300"
+          style={{ backgroundColor: isNight ? "#110f14" : "#f5efe6", color: isNight ? "#faf5ee" : "#1c1917" }}
         >
-          <p className="font-mono text-xs font-semibold uppercase tracking-widest" style={{ color: isNight ? "#38bdf8" : "#0369a1" }}>
-            Ifaj&apos;s Ramen · 3D Studio
-          </p>
-          <div className="h-1 w-44 overflow-hidden rounded-full bg-slate-500/25">
-            <div className="h-full w-2/3 animate-pulse rounded-full bg-sky-400" />
+          <div className="flex items-center gap-2.5">
+            <span
+              className="grid h-8 w-8 place-items-center rounded-xl text-xs font-semibold shadow-sm"
+              style={{ backgroundColor: warmAccentBg, color: warmAccentText }}
+            >
+              NI
+            </span>
+            <div>
+              <p className="text-sm font-semibold tracking-tight">Ifaj&apos;s Ramen</p>
+              <p className="text-[11px]" style={{ color: subTextColor }}>
+                Opening studio...
+              </p>
+            </div>
+          </div>
+          <div
+            className="h-1 w-40 overflow-hidden rounded-full"
+            style={{ backgroundColor: isNight ? "rgba(255,255,255,0.1)" : "rgba(28,25,23,0.1)" }}
+          >
+            <div
+              className="h-full w-2/3 animate-pulse rounded-full"
+              style={{ backgroundColor: isNight ? "#fbbf24" : "#ea580c" }}
+            />
           </div>
         </div>
       )}
 
       {/* Top HUD */}
-      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-5">
+      <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2.5 p-3 sm:p-5">
         <div
-          className={`pointer-events-auto flex items-center gap-2.5 rounded-full border py-1.5 pr-3.5 pl-1.5 ${blurClass}`}
+          className={`pointer-events-auto flex items-center gap-2.5 rounded-2xl border py-1.5 pr-3.5 pl-1.5 ${blurClass}`}
           style={glassStyle}
         >
           <span
-            className="grid h-7 w-7 place-items-center rounded-full border font-mono text-[11px] font-semibold"
+            className="grid h-8 w-8 place-items-center rounded-xl text-xs font-bold tracking-tight"
             style={{
-              backgroundColor: isNight ? "rgba(56, 189, 248, 0.16)" : "#f1f5f9",
-              borderColor: isNight ? "rgba(56, 189, 248, 0.4)" : "#cbd5e1",
-              color: isNight ? "#38bdf8" : "#0f172a",
+              backgroundColor: warmAccentBg,
+              color: warmAccentText,
             }}
           >
             NI
           </span>
-          <div className="flex items-baseline gap-2">
+          <div className="leading-tight">
             <p className="text-xs font-semibold tracking-tight">{PROFILE.name}</p>
-            <span className="hidden font-mono text-[10.5px] sm:inline" style={{ color: subTextColor }}>
-              · Ifaj&apos;s Ramen
-            </span>
+            <p className="hidden text-[10.5px] sm:block" style={{ color: subTextColor }}>
+              Ifaj&apos;s Ramen · Portfolio Studio
+            </p>
           </div>
         </div>
 
-        <div className="pointer-events-auto flex flex-wrap items-center gap-1.5">
+        <div
+          className={`pointer-events-auto flex flex-wrap items-center gap-1 rounded-2xl border p-1 ${blurClass}`}
+          style={glassStyle}
+        >
           <button
             type="button"
             onClick={() => focusStation("ramenChat", { chatSpeaker: speaker })}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-semibold hover:opacity-85 ${blurClass}`}
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition-all hover:opacity-90"
             style={{
-              ...glassStyle,
-              borderColor: isNight ? "rgba(56, 189, 248, 0.45)" : "rgba(2, 132, 199, 0.45)",
-              color: isNight ? "#38bdf8" : "#0369a1",
+              backgroundColor: warmAccentBg,
+              color: warmAccentText,
             }}
           >
-            <Cpu className="h-3.5 w-3.5" /> Stark AI
+            <Sparkles className="h-3.5 w-3.5" />
+            <span>Stark AI</span>
           </button>
+
+          <span className="h-4 w-px" style={{ backgroundColor: hairlineDivider }} aria-hidden="true" />
 
           <button
             type="button"
             onClick={() => onSwitch2D()}
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium hover:opacity-85 ${blurClass}`}
-            style={glassStyle}
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-opacity hover:opacity-75"
           >
-            <LayoutList className="h-3.5 w-3.5" /> 2D
+            <LayoutList className="h-3.5 w-3.5" />
+            <span>2D</span>
           </button>
 
           <Link
             href="/cv"
-            className={`inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3 text-xs font-medium hover:opacity-85 ${blurClass}`}
-            style={glassStyle}
+            className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-opacity hover:opacity-75"
           >
-            <FileText className="h-3.5 w-3.5" /> CV
+            <FileText className="h-3.5 w-3.5" />
+            <span>CV</span>
           </Link>
+
+          <span className="h-4 w-px" style={{ backgroundColor: hairlineDivider }} aria-hidden="true" />
 
           <button
             type="button"
@@ -601,8 +628,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
             }}
             aria-label={ambientMuted ? "Unmute ambient audio" : "Mute ambient audio"}
             title={ambientMuted ? "Unmute bird & crickets" : "Mute ambient sound"}
-            className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border hover:opacity-85 ${blurClass}`}
-            style={glassStyle}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl transition-opacity hover:opacity-75"
           >
             {ambientMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
           </button>
@@ -620,8 +646,8 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
               }
             }}
             aria-label="Toggle 3D lighting mode"
-            className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border hover:opacity-85 ${blurClass}`}
-            style={glassStyle}
+            title={isNight ? "Switch to Day View" : "Switch to Night View"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl transition-opacity hover:opacity-75"
           >
             {isNight ? <Sun className="h-3.5 w-3.5" /> : <Moon className="h-3.5 w-3.5" />}
           </button>
@@ -634,226 +660,235 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
           {tourActive && TOUR_CHAPTERS[tourChapterIdx] && (
             <aside aria-label="Guided 3D tour controls" className="flex w-full justify-center">
               <div
-                className={`pointer-events-auto w-full max-w-lg rounded-2xl border p-3.5 shadow-xl ${blurClass}`}
+                className={`pointer-events-auto w-full max-w-md rounded-3xl border p-4 shadow-2xl ${blurClass}`}
                 style={glassStyle}
               >
-            <div className="flex items-start justify-between gap-3">
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span
-                    className="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
-                    style={{
-                      backgroundColor: isNight ? "rgba(56, 189, 248, 0.16)" : "rgba(2, 132, 199, 0.12)",
-                      color: isNight ? "#38bdf8" : "#0369a1",
-                    }}
-                  >
-                    {String(tourChapterIdx + 1).padStart(2, "0")} / {String(TOUR_CHAPTERS.length).padStart(2, "0")}
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const nextTheme = isNight ? "day" : "night";
-                      setRoomTheme(nextTheme);
-                      if (!ambientMuted) {
-                        if (nextTheme === "day") handleRef.current?.singBird();
-                        else handleRef.current?.playNightAmbience();
-                      }
-                    }}
-                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold transition-opacity hover:opacity-85"
-                    style={{
-                      backgroundColor: isNight ? "rgba(168, 85, 247, 0.18)" : "rgba(217, 119, 6, 0.15)",
-                      color: isNight ? "#d8b4fe" : "#b45309",
-                    }}
-                    title="Toggle Day / Night lighting"
-                  >
-                    {isNight ? <Moon className="h-2.5 w-2.5" /> : <Sun className="h-2.5 w-2.5" />}
-                    {isNight ? "Night" : "Day View"}
-                  </button>
-                  <h2 className="truncate text-xs font-semibold sm:text-sm">
-                    {TOUR_CHAPTERS[tourChapterIdx].title}
-                  </h2>
+                <div className="flex items-start justify-between gap-3">
+                  <div className="min-w-0">
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span
+                        className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
+                        style={{ backgroundColor: warmAccentBg, color: warmAccentText }}
+                      >
+                        <span
+                          className="h-1.5 w-1.5 rounded-full"
+                          style={{ backgroundColor: warmAccentText }}
+                        />
+                        Step {tourChapterIdx + 1} of {TOUR_CHAPTERS.length}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const nextTheme = isNight ? "day" : "night";
+                          setRoomTheme(nextTheme);
+                          if (!ambientMuted) {
+                            if (nextTheme === "day") handleRef.current?.singBird();
+                            else handleRef.current?.playNightAmbience();
+                          }
+                        }}
+                        className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-medium transition-opacity hover:opacity-85"
+                        style={{
+                          backgroundColor: isNight ? "rgba(255, 255, 255, 0.08)" : "rgba(28, 25, 23, 0.06)",
+                          color: subTextColor,
+                        }}
+                        title="Toggle Day / Night lighting"
+                      >
+                        {isNight ? <Moon className="h-2.5 w-2.5" /> : <Sun className="h-2.5 w-2.5" />}
+                        {isNight ? "Night" : "Day View"}
+                      </button>
+                    </div>
+                    <h2 className="mt-1.5 truncate text-sm font-semibold tracking-tight">
+                      {TOUR_CHAPTERS[tourChapterIdx].title}
+                    </h2>
+                    <p className="mt-0.5 text-xs leading-relaxed" style={{ color: subTextColor }}>
+                      {TOUR_CHAPTERS[tourChapterIdx].subtitle}
+                    </p>
+                  </div>
+                  {TOUR_CHAPTERS[tourChapterIdx].actionLabel && TOUR_CHAPTERS[tourChapterIdx].actionMode && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        const mode = TOUR_CHAPTERS[tourChapterIdx].actionMode;
+                        if (mode?.switchTo2DTour) {
+                          stopTour();
+                          onSwitch2D({ startTour2D: true });
+                          return;
+                        }
+                        focusStation(TOUR_CHAPTERS[tourChapterIdx].station, mode);
+                      }}
+                      className="shrink-0 rounded-xl px-3 py-1.5 text-[11px] font-semibold transition-opacity hover:opacity-90"
+                      style={{
+                        backgroundColor: isNight ? "#faf3e8" : "#1c1917",
+                        color: isNight ? "#1c1917" : "#faf7f2",
+                      }}
+                    >
+                      {TOUR_CHAPTERS[tourChapterIdx].actionLabel}
+                    </button>
+                  )}
                 </div>
-                <p className="mt-1 text-[11px] leading-snug" style={{ color: subTextColor }}>
-                  {TOUR_CHAPTERS[tourChapterIdx].subtitle}
-                </p>
-              </div>
-              {TOUR_CHAPTERS[tourChapterIdx].actionLabel && TOUR_CHAPTERS[tourChapterIdx].actionMode && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const mode = TOUR_CHAPTERS[tourChapterIdx].actionMode;
-                    if (mode?.switchTo2DTour) {
-                      stopTour();
-                      onSwitch2D({ startTour2D: true });
-                      return;
-                    }
-                    focusStation(TOUR_CHAPTERS[tourChapterIdx].station, mode);
-                  }}
-                  className="shrink-0 rounded-lg px-2.5 py-1.5 font-mono text-[10px] font-semibold transition-opacity hover:opacity-90"
-                  style={{
-                    backgroundColor: isNight ? "#38bdf8" : "#0284c7",
-                    color: isNight ? "#090b12" : "#ffffff",
-                  }}
-                >
-                  {TOUR_CHAPTERS[tourChapterIdx].actionLabel}
-                </button>
-              )}
-            </div>
 
-            <div className="mt-2.5 flex items-center gap-1" role="tablist" aria-label="Tour stops">
-              {TOUR_CHAPTERS.map((chapter, idx) => (
-                <button
-                  key={chapter.id}
-                  type="button"
-                  onClick={() => beginTourChapter(idx)}
-                  aria-label={`Jump to tour stop ${idx + 1}: ${chapter.title}`}
-                  className="h-1.5 flex-1 rounded-full transition-colors"
-                  style={{
-                    backgroundColor:
-                      idx === tourChapterIdx
-                        ? isNight
-                          ? "#38bdf8"
-                          : "#0284c7"
-                        : idx < tourChapterIdx
-                          ? isNight
-                            ? "rgba(56, 189, 248, 0.45)"
-                            : "rgba(2, 132, 199, 0.4)"
-                          : isNight
-                            ? "rgba(255, 255, 255, 0.16)"
-                            : "rgba(15, 23, 42, 0.14)",
-                  }}
-                />
-              ))}
-            </div>
+                <div className="mt-3 flex items-center justify-center gap-1.5" role="tablist" aria-label="Tour stops">
+                  {TOUR_CHAPTERS.map((chapter, idx) => {
+                    const activeDot = idx === tourChapterIdx;
+                    return (
+                      <button
+                        key={chapter.id}
+                        type="button"
+                        onClick={() => beginTourChapter(idx)}
+                        aria-label={`Jump to tour stop ${idx + 1}: ${chapter.title}`}
+                        className="h-1.5 rounded-full transition-all duration-300"
+                        style={{
+                          width: activeDot ? "1.75rem" : "0.5rem",
+                          backgroundColor: activeDot
+                            ? warmAccentText
+                            : idx < tourChapterIdx
+                              ? isNight
+                                ? "rgba(252, 211, 77, 0.42)"
+                                : "rgba(194, 65, 12, 0.35)"
+                              : isNight
+                                ? "rgba(255, 255, 255, 0.16)"
+                                : "rgba(28, 25, 23, 0.15)",
+                        }}
+                      />
+                    );
+                  })}
+                </div>
 
-            <div className="mt-2.5 flex items-center justify-between gap-2">
-              <div className="flex items-center gap-1">
-                <button
-                  type="button"
-                  onClick={() => beginTourChapter(tourChapterIdx - 1)}
-                  aria-label="Previous tour stop"
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
-                  style={{ borderColor: isNight ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.14)" }}
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                  Prev
-                </button>
-                <button
-                  type="button"
-                  onClick={toggleTourPause}
-                  aria-label={tourPaused ? "Resume guided tour" : "Pause guided tour"}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
-                  style={{ borderColor: isNight ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.14)" }}
-                >
-                  {tourPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
-                  {tourPaused ? "Resume" : "Pause"}
-                </button>
-                <button
-                  type="button"
-                  onClick={() => beginTourChapter(tourChapterIdx + 1)}
-                  aria-label="Next tour stop"
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
-                  style={{ borderColor: isNight ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.14)" }}
-                >
-                  Next
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </button>
-              </div>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    stopTour();
-                    onSwitch2D({ startTour2D: true });
-                  }}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
-                  style={{ borderColor: isNight ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.14)" }}
-                >
-                  <LayoutList className="h-3 w-3" />
-                  Tour 2D
-                </button>
-                <button
-                  type="button"
-                  onClick={stopTour}
-                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 font-mono text-[11px] font-semibold transition-opacity hover:opacity-85"
-                  style={{ color: isNight ? "#fca5a5" : "#b91c1c" }}
-                >
-                  <Square className="h-2.5 w-2.5" />
-                  End Tour
-                </button>
-              </div>
-            </div>
+                <div className="mt-3 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-1">
+                    <button
+                      type="button"
+                      onClick={() => beginTourChapter(tourChapterIdx - 1)}
+                      aria-label="Previous tour stop"
+                      className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+                      style={{ borderColor: hairlineDivider }}
+                    >
+                      <ChevronLeft className="h-3.5 w-3.5" />
+                      Prev
+                    </button>
+                    <button
+                      type="button"
+                      onClick={toggleTourPause}
+                      aria-label={tourPaused ? "Resume guided tour" : "Pause guided tour"}
+                      className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+                      style={{ borderColor: hairlineDivider }}
+                    >
+                      {tourPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                      {tourPaused ? "Resume" : "Pause"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => beginTourChapter(tourChapterIdx + 1)}
+                      aria-label="Next tour stop"
+                      className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+                      style={{ borderColor: hairlineDivider }}
+                    >
+                      Next
+                      <ChevronRight className="h-3.5 w-3.5" />
+                    </button>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        stopTour();
+                        onSwitch2D({ startTour2D: true });
+                      }}
+                      className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+                      style={{ borderColor: hairlineDivider }}
+                    >
+                      <LayoutList className="h-3 w-3" />
+                      Tour 2D
+                    </button>
+                    <button
+                      type="button"
+                      onClick={stopTour}
+                      className="inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-medium transition-opacity hover:opacity-75"
+                      style={{ color: subTextColor }}
+                    >
+                      <Square className="h-2.5 w-2.5" />
+                      End Tour
+                    </button>
+                  </div>
+                </div>
               </div>
             </aside>
           )}
 
           {/* Bottom Camera Preset Navigation Dock */}
           <nav aria-label="3D ramen shop navigation" className="flex w-full justify-center">
-          <div
-            className={`pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border p-1 shadow-lg ${blurClass}`}
-            style={glassStyle}
-          >
-            <button
-              type="button"
-              onClick={() => {
-                if (tourActive) {
-                  stopTour();
-                  return;
-                }
-                beginTourChapter(0);
-              }}
-              className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-semibold transition-colors"
-              style={{
-                backgroundColor: tourActive ? "#0284c7" : "transparent",
-                color: tourActive ? "#ffffff" : isNight ? "#38bdf8" : "#0369a1",
-              }}
+            <div
+              className={`pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-2xl border p-1.5 ${blurClass}`}
+              style={glassStyle}
             >
-              {tourActive ? <Square className="h-2.5 w-2.5" /> : <Compass className="h-3 w-3" />}
-              {tourActive ? "Stop" : "Tour"}
-            </button>
-
-            {(
-              [
-                { id: "overview", label: "Overview" },
-                { id: "projects", label: "Projects", fridgeFilter: "All" as const },
-                { id: "about", label: "About", osTab: "about" as OsTab },
-                { id: "credentials", label: "Certificates", osTab: "credentials" as OsTab },
-                { id: "contact", label: "Contact", osTab: "contact" as OsTab },
-              ] as const
-            ).map((btn) => {
-              const active = activeStation === btn.id;
-              return (
-                <button
-                  key={btn.id}
-                  type="button"
-                  onClick={() =>
-                    focusStation(
-                      btn.id,
-                      "fridgeFilter" in btn
-                        ? { fridgeFilter: btn.fridgeFilter }
-                        : "osTab" in btn
-                          ? { osTab: btn.osTab }
-                          : undefined,
-                    )
+              <button
+                type="button"
+                onClick={() => {
+                  if (tourActive) {
+                    stopTour();
+                    return;
                   }
-                  className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-semibold transition-colors"
-                  style={{
-                    backgroundColor: active ? (isNight ? "#f8fafc" : "#0f172a") : "transparent",
-                    color: active
-                      ? isNight
-                        ? "#090b12"
-                        : "#ffffff"
-                      : isNight
-                        ? "rgba(226, 232, 240, 0.9)"
-                        : "#0f172a",
-                  }}
-                >
-                  {btn.id === "overview" && <RotateCcw className="h-3 w-3" />}
-                  {btn.label}
-                </button>
-              );
-            })}
-          </div>
+                  beginTourChapter(0);
+                }}
+                className="inline-flex min-h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-semibold transition-all"
+                style={{
+                  backgroundColor: tourActive ? (isNight ? "#f59e0b" : "#c2410c") : warmAccentBg,
+                  color: tourActive ? (isNight ? "#1c1917" : "#ffffff") : warmAccentText,
+                }}
+              >
+                {tourActive ? <Square className="h-2.5 w-2.5" /> : <Compass className="h-3.5 w-3.5" />}
+                {tourActive ? "Stop" : "Tour"}
+              </button>
+
+              <span
+                className="mx-0.5 hidden h-4 w-px sm:inline-block"
+                style={{ backgroundColor: hairlineDivider }}
+                aria-hidden="true"
+              />
+
+              {(
+                [
+                  { id: "overview", label: "Overview" },
+                  { id: "projects", label: "Projects", fridgeFilter: "All" as const },
+                  { id: "about", label: "About", osTab: "about" as OsTab },
+                  { id: "credentials", label: "Certificates", osTab: "credentials" as OsTab },
+                  { id: "contact", label: "Contact", osTab: "contact" as OsTab },
+                ] as const
+              ).map((btn) => {
+                const active = activeStation === btn.id;
+                return (
+                  <button
+                    key={btn.id}
+                    type="button"
+                    onClick={() =>
+                      focusStation(
+                        btn.id,
+                        "fridgeFilter" in btn
+                          ? { fridgeFilter: btn.fridgeFilter }
+                          : "osTab" in btn
+                            ? { osTab: btn.osTab }
+                            : undefined,
+                      )
+                    }
+                    className="inline-flex min-h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-all hover:opacity-90"
+                    style={{
+                      backgroundColor: active ? (isNight ? "#faf3e8" : "#1c1917") : "transparent",
+                      color: active
+                        ? isNight
+                          ? "#1c1917"
+                          : "#faf7f2"
+                        : isNight
+                          ? "rgba(250, 245, 238, 0.86)"
+                          : "rgba(28, 25, 23, 0.84)",
+                      boxShadow: active ? "0 2px 8px rgba(0,0,0,0.18)" : "none",
+                    }}
+                  >
+                    {btn.id === "overview" && <RotateCcw className="h-3 w-3" />}
+                    {btn.label}
+                  </button>
+                );
+              })}
+            </div>
           </nav>
         </div>
       )}
@@ -861,13 +896,13 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       {/* Hover Tooltip */}
       {hoverLabel && !osOpen && !chatOpen && !fridgeOpen && (
         <div
-          className="pointer-events-none fixed z-40 rounded-full border px-2.5 py-1 font-mono text-[11px] font-medium shadow-md backdrop-blur-md"
+          className="pointer-events-none fixed z-40 rounded-xl border px-3 py-1.5 text-[11.5px] font-medium shadow-lg backdrop-blur-md"
           style={{
             left: hoverLabel.x + 14,
-            top: hoverLabel.y - 28,
-            backgroundColor: "rgba(9, 11, 18, 0.88)",
-            color: "#f8fafc",
-            borderColor: "rgba(56, 189, 248, 0.45)",
+            top: hoverLabel.y - 30,
+            backgroundColor: isNight ? "rgba(22, 19, 24, 0.9)" : "rgba(253, 250, 244, 0.96)",
+            color: isNight ? "#faf5ee" : "#1c1917",
+            borderColor: hairlineDivider,
           }}
         >
           {hoverLabel.text}

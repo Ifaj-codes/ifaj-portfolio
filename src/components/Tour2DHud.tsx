@@ -7,7 +7,6 @@ export interface Tour2DStep {
   sectionId: string;
   title: string;
   subtitle: string;
-  recommendedTheme?: "dark" | "paper";
 }
 
 export const TOUR_2D_STEPS: Tour2DStep[] = [
@@ -97,7 +96,7 @@ export function Tour2DHud({
       className="pointer-events-none fixed inset-x-0 bottom-4 z-40 flex justify-center px-3"
     >
       <div
-        className="pointer-events-auto w-full max-w-lg rounded-2xl border p-3.5 shadow-xl backdrop-blur-md"
+        className="pointer-events-auto w-full max-w-md rounded-3xl border p-4 shadow-2xl backdrop-blur-xl"
         style={{
           backgroundColor: "var(--surface)",
           borderColor: "var(--border-strong)",
@@ -108,18 +107,19 @@ export function Tour2DHud({
           <div className="min-w-0">
             <div className="flex flex-wrap items-center gap-1.5">
               <span
-                className="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+                className="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[11px] font-medium"
                 style={{
                   backgroundColor: "var(--card)",
                   color: "var(--accent)",
                   border: "1px solid var(--border)",
                 }}
               >
-                2D · {String(stepIndex + 1).padStart(2, "0")} / {String(TOUR_2D_STEPS.length).padStart(2, "0")}
+                <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: "var(--accent)" }} />
+                2D · Step {stepIndex + 1} of {TOUR_2D_STEPS.length}
               </span>
-              <h2 className="truncate text-xs font-semibold sm:text-sm">{current.title}</h2>
             </div>
-            <p className="mt-1 text-[11px] leading-snug" style={{ color: "var(--muted)" }}>
+            <h2 className="mt-1.5 truncate text-sm font-semibold tracking-tight">{current.title}</h2>
+            <p className="mt-0.5 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
               {current.subtitle}
             </p>
           </div>
@@ -127,7 +127,7 @@ export function Tour2DHud({
             type="button"
             onClick={onToggleTheme}
             title="Toggle Dark / Paper Day view"
-            className="inline-flex shrink-0 items-center gap-1 rounded-lg border px-2 py-1.5 font-mono text-[10px] font-medium transition-opacity hover:opacity-85"
+            className="inline-flex shrink-0 items-center gap-1 rounded-xl border px-2.5 py-1.5 text-[11px] font-medium transition-opacity hover:opacity-80"
             style={{ borderColor: "var(--border)", backgroundColor: "var(--card)", color: "var(--text)" }}
           >
             <Sun className="h-3 w-3" />
@@ -136,23 +136,27 @@ export function Tour2DHud({
           </button>
         </div>
 
-        <div className="mt-2.5 flex items-center gap-1" role="tablist" aria-label="2D tour sections">
-          {TOUR_2D_STEPS.map((step, idx) => (
-            <button
-              key={step.sectionId}
-              type="button"
-              onClick={() => onSelectStep(idx)}
-              aria-label={`Jump to 2D tour step ${idx + 1}: ${step.title}`}
-              className="h-1.5 flex-1 rounded-full transition-opacity"
-              style={{
-                backgroundColor: idx <= stepIndex ? "var(--accent)" : "var(--border)",
-                opacity: idx === stepIndex ? 1 : idx < stepIndex ? 0.55 : 0.7,
-              }}
-            />
-          ))}
+        <div className="mt-3 flex items-center justify-center gap-1.5" role="tablist" aria-label="2D tour sections">
+          {TOUR_2D_STEPS.map((step, idx) => {
+            const activeDot = idx === stepIndex;
+            return (
+              <button
+                key={step.sectionId}
+                type="button"
+                onClick={() => onSelectStep(idx)}
+                aria-label={`Jump to 2D tour step ${idx + 1}: ${step.title}`}
+                className="h-1.5 rounded-full transition-all duration-300"
+                style={{
+                  width: activeDot ? "1.75rem" : "0.5rem",
+                  backgroundColor: "var(--accent)",
+                  opacity: activeDot ? 1 : idx < stepIndex ? 0.5 : 0.25,
+                }}
+              />
+            );
+          })}
         </div>
 
-        <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2">
+        <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-1">
             <button
               type="button"
@@ -160,7 +164,7 @@ export function Tour2DHud({
                 onSelectStep((stepIndex - 1 + TOUR_2D_STEPS.length) % TOUR_2D_STEPS.length)
               }
               aria-label="Previous 2D tour section"
-              className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
               style={{ borderColor: "var(--border)" }}
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -170,7 +174,7 @@ export function Tour2DHud({
               type="button"
               onClick={onTogglePause}
               aria-label={paused ? "Resume 2D tour" : "Pause 2D tour"}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
               style={{ borderColor: "var(--border)" }}
             >
               {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
@@ -180,7 +184,7 @@ export function Tour2DHud({
               type="button"
               onClick={() => onSelectStep((stepIndex + 1) % TOUR_2D_STEPS.length)}
               aria-label="Next 2D tour section"
-              className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
               style={{ borderColor: "var(--border)" }}
             >
               Next
@@ -191,7 +195,7 @@ export function Tour2DHud({
             <button
               type="button"
               onClick={onEnter3D}
-              className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
+              className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
               style={{ borderColor: "var(--border)" }}
             >
               <Box className="h-3 w-3" />
@@ -200,8 +204,8 @@ export function Tour2DHud({
             <button
               type="button"
               onClick={onEndTour}
-              className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 font-mono text-[11px] font-semibold transition-opacity hover:opacity-85"
-              style={{ color: "#ef4444" }}
+              className="inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-medium transition-opacity hover:opacity-75"
+              style={{ color: "var(--muted)" }}
             >
               <Square className="h-2.5 w-2.5" />
               End Tour

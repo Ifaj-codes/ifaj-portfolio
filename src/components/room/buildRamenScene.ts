@@ -493,27 +493,24 @@ export function buildRamenScene(): RamenSceneHandle {
   wetStreet.receiveShadow = true;
   scene.add(wetStreet);
 
-  // Projected Chalk Street Decal ("SCROLL & DRAG")
+  // Subtle floor navigation chalk whisper
   const floorDecalTex = trackTex(
-    makeCanvasTexture(512, 160, (ctx) => {
-      ctx.clearRect(0, 0, 512, 160);
-      ctx.strokeStyle = "rgba(226, 232, 240, 0.28)";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(16, 16, 480, 128);
-      ctx.fillStyle = "rgba(226, 232, 240, 0.42)";
-      ctx.font = "bold 36px ui-monospace, monospace";
+    makeCanvasTexture(512, 128, (ctx) => {
+      ctx.clearRect(0, 0, 512, 128);
+      ctx.fillStyle = "rgba(255, 244, 228, 0.15)";
+      ctx.font = "500 24px system-ui, -apple-system, sans-serif";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText("SCROLL TO ZOOM · DRAG", 256, 82);
+      ctx.fillText("Drag to orbit · Scroll to zoom", 256, 64);
     }),
   );
   const floorDecal = new THREE.Mesh(
-    trackGeo(new THREE.PlaneGeometry(2.6, 0.8)),
+    trackGeo(new THREE.PlaneGeometry(2.3, 0.58)),
     trackMat(new THREE.MeshBasicMaterial({ map: floorDecalTex, transparent: true, depthWrite: false })),
   );
   floorDecal.rotation.x = -Math.PI / 2;
-  floorDecal.rotation.z = -0.35;
-  floorDecal.position.set(1.25, 0.012, 2.35);
+  floorDecal.rotation.z = -0.3;
+  floorDecal.position.set(1.65, 0.012, 2.58);
   scene.add(floorDecal);
 
   // Shared Materials
