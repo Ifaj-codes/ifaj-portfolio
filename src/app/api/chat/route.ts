@@ -510,6 +510,16 @@ function deterministicContextReply(
     }
   }
 
+  if (q.includes("krishihaat")) {
+    const k = PROJECTS.find((p) => p.slug === "krishihaat");
+    return {
+      provider: "Portfolio Telemetry",
+      text:
+        speaker === "jarvis"
+          ? `KrishiHaat is operational, sir: ${k?.summary} Built with ${k?.stack.slice(0, 5).join(", ")} and live at ${k?.liveUrl}.`
+          : `KrishiHaat connects farmers directly to buyers! It runs Next.js 16 + Express 5 + MongoDB + BetterAuth + SSLCommerz live at ${k?.liveUrl}.`,
+    };
+  }
   if (q.includes("zenspace")) {
     const z = PROJECTS.find((p) => p.slug === "zenspace");
     return {
@@ -528,6 +538,15 @@ function deterministicContextReply(
         speaker === "jarvis"
           ? `FixMate telemetry confirms ${f?.summary} Running cleanly at ${f?.liveUrl}, sir.`
           : `FixMate's handling real-time service booking smoothly: ${f?.summary}`,
+    };
+  }
+  if (q.includes("hire") || q.includes("intern") || q.includes("stand out") || q.includes("full-stack") || q.includes("skills") || q.includes("db")) {
+    return {
+      provider: "Portfolio Telemetry",
+      text:
+        speaker === "jarvis"
+          ? `${PROFILE.name} builds production TypeScript apps across Next.js 16, React 19, Express 5, and Python/Django backed by Neon PostgreSQL and MongoDB—proven across KrishiHaat, ZenSpace, and FixMate. He is actively open to Full-Stack and Backend internship or junior engineering roles.`
+          : `Ifaj ships complete end-to-end systems—Next.js + TypeScript frontends, Express/Django APIs, Neon PostgreSQL/MongoDB schemas, plus Stripe/SSLCommerz payments & JWT/BetterAuth security across KrishiHaat, ZenSpace, and FixMate. Definitely ready for an engineering team!`,
     };
   }
   if (q.includes("baiust") || q.includes("education") || q.includes("gpa") || q.includes("ns") || q.includes("ifaj")) {
@@ -632,7 +651,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ reply, speaker, provider: "Deterministic Math Engine" });
     }
 
-    const portfolioOnly = /(zenspace|fixmate|baiust)/i.test(message) && message.length < 40;
+    const portfolioOnly = /(krishihaat|zenspace|fixmate|baiust|hire|intern|stand out)/i.test(message) && message.length < 65;
     const liveContext = portfolioOnly ? null : await gatherLiveWebContext(message);
 
     const llmResult = await queryBestLLM(message, speaker, history, liveContext);

@@ -27,6 +27,20 @@ export const metadata: Metadata = {
   metadataBase: new URL("https://ifaj-portfolio.vercel.app"),
   title: `${PROFILE.name} — ${PROFILE.role}`,
   description: PROFILE.tagline,
+  keywords: [
+    PROFILE.name,
+    "Full-Stack Software Engineer",
+    "Next.js",
+    "TypeScript",
+    "React",
+    "Django",
+    "PostgreSQL",
+    "BAIUST CSE",
+    "Portfolio",
+  ],
+  alternates: {
+    canonical: "https://ifaj-portfolio.vercel.app",
+  },
   openGraph: {
     title: `${PROFILE.name} — ${PROFILE.role}`,
     description: PROFILE.tagline,
@@ -62,6 +76,30 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
         <script
           dangerouslySetInnerHTML={{
             __html: `try{var t=localStorage.getItem('ifaj-appearance');if(t==='dark'||t==='paper'){document.documentElement.setAttribute('data-theme',t);}}catch(e){}`,
+          }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify({
+              "@context": "https://schema.org",
+              "@type": "Person",
+              name: PROFILE.name,
+              url: "https://ifaj-portfolio.vercel.app",
+              email: `mailto:${PROFILE.email}`,
+              jobTitle: PROFILE.role,
+              address: {
+                "@type": "PostalAddress",
+                addressLocality: "Cumilla",
+                addressCountry: "BD",
+              },
+              alumniOf: {
+                "@type": "CollegeOrUniversity",
+                name: "Bangladesh Army International University of Science and Technology (BAIUST)",
+              },
+              sameAs: [PROFILE.github, PROFILE.linkedin],
+              knowsAbout: ["TypeScript", "Next.js", "React", "Python", "Django", "PostgreSQL", "MongoDB"],
+            }),
           }}
         />
         {children}

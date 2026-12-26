@@ -87,6 +87,26 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
   const [tourActive, setTourActive] = useState(false);
   const [tourChapterIdx, setTourChapterIdx] = useState(0);
   const [tourPaused, setTourPaused] = useState(false);
+  const [studioToast, setStudioToast] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  const showEasterEggToast = useCallback((kind: "ramen" | "bird") => {
+    const messages =
+      kind === "ramen"
+        ? [
+            "Broth report: Zero bugs in the bowl, 100% typed TypeScript.",
+            "Chef's note: Fresh Next.js 16 & PostgreSQL broth simmering gently.",
+            "Fortune cookie: Your next pull request merges cleanly on first CI run.",
+          ]
+        : [
+            "Winter Robin chirps: Index your foreign keys and keep functions small!",
+            "Morning sky note: Clean commits beat flashy boilerplate every time.",
+          ];
+    const pick = messages[Math.floor(Math.random() * messages.length)];
+    setStudioToast(pick);
+    if (toastTimerRef.current) window.clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = window.setTimeout(() => setStudioToast(null), 3800);
+  }, []);
 
   const onSwitch2DRef = useRef(onSwitch2D);
   const roomThemeRef = useRef<RoomTheme>(roomTheme);
@@ -314,6 +334,9 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         focusStation(hit.station, { chatSpeaker: hit.speaker ?? "jarvis" });
       } else if (hit.action === "bird") {
         ramenShop.singBird();
+        showEasterEggToast("bird");
+      } else if (hit.action === "ramen") {
+        showEasterEggToast("ramen");
       } else if (hit.action === "fridge") {
         focusStation(hit.station, { fridgeFilter: hit.fridgeFilter ?? "All" });
       } else {
@@ -467,8 +490,11 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       if (renderer.domElement.parentNode === container) {
         container.removeChild(renderer.domElement);
       }
+      if (toastTimerRef.current) {
+        window.clearTimeout(toastTimerRef.current);
+      }
     };
-  }, [focusStation]);
+  }, [focusStation, showEasterEggToast]);
 
   useEffect(() => {
     handleRef.current?.setTheme(roomTheme);
@@ -653,6 +679,23 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
           </button>
         </div>
       </header>
+
+      {/* Cute Ramen Bowl / Morning Bird Fortune Toast */}
+      {studioToast && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="pointer-events-none fixed inset-x-0 top-16 z-30 flex justify-center px-4 sm:top-20"
+        >
+          <div
+            className={`inline-flex max-w-md items-center gap-2 rounded-2xl border px-3.5 py-2 text-xs font-medium shadow-xl ${blurClass}`}
+            style={glassStyle}
+          >
+            <Sparkles className="h-3.5 w-3.5 shrink-0" style={{ color: warmAccentText }} />
+            <span>{studioToast}</span>
+          </div>
+        </div>
+      )}
 
       {/* Bottom Stack: Guided 360° Tour HUD + Preset Navigation Dock */}
       {!chatOpen && !osOpen && !fridgeOpen && (

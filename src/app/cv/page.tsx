@@ -1,26 +1,36 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Download } from "lucide-react";
 import { CERTIFICATES, EDUCATION, PROFILE, PROJECTS, SKILL_GROUPS } from "@/data/portfolio";
 import { PrintCvButton } from "@/components/PrintCvButton";
 
 export const metadata: Metadata = {
   title: `${PROFILE.name} — Curriculum Vitae`,
-  description: `Printable resume for ${PROFILE.name}, ${PROFILE.role}.`,
+  description: `Printable and downloadable PDF resume for ${PROFILE.name}, ${PROFILE.role}.`,
 };
 
 export default function CvPage() {
   return (
     <div className="min-h-screen px-4 py-8 sm:px-6">
-      <div className="no-print mx-auto mb-6 flex max-w-4xl items-center justify-between gap-3">
+      <div className="no-print mx-auto mb-6 flex max-w-4xl flex-wrap items-center justify-between gap-3">
         <Link
-          href="/"
+          href="/?mode=2d"
           className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors hover:opacity-80"
           style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
         >
           <ArrowLeft className="h-4 w-4" /> Back to Portfolio
         </Link>
-        <PrintCvButton />
+        <div className="flex flex-wrap items-center gap-2">
+          <a
+            href="/Nesar_Uddin_Ifaj_CV.pdf"
+            download="Nesar_Uddin_Ifaj_CV.pdf"
+            className="inline-flex min-h-11 items-center gap-2 rounded-lg border px-4 text-sm font-medium transition-colors hover:opacity-80"
+            style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+          >
+            <Download className="h-4 w-4" /> Download PDF
+          </a>
+          <PrintCvButton />
+        </div>
       </div>
 
       <main

@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
-import { ArrowUpRight, Check, Layers, Server, X } from "lucide-react";
+import { ArrowUpRight, Check, Copy, Layers, Server, X } from "lucide-react";
 import { GitHubIcon } from "./BrandIcons";
 import type { ProjectItem } from "@/data/portfolio";
 
@@ -12,6 +12,8 @@ interface ProjectModalProps {
 }
 
 export function ProjectModal({ project, onClose }: ProjectModalProps) {
+  const [copiedField, setCopiedField] = useState<string | null>(null);
+
   useEffect(() => {
     if (!project) return;
     const onKey = (e: KeyboardEvent) => {
@@ -22,6 +24,16 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
   }, [project, onClose]);
 
   if (!project) return null;
+
+  const copyCredential = async (key: string, value: string) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedField(key);
+      window.setTimeout(() => setCopiedField(null), 1600);
+    } catch {
+      // ignore clipboard restriction
+    }
+  };
 
   return (
     <div
@@ -115,6 +127,62 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
             </span>
           ))}
         </div>
+
+        {project.demoAccounts && project.demoAccounts.length > 0 && (
+          <div className="mt-5 rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+            <p className="font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+              04 // Demo Login Credentials
+            </p>
+            <div className="mt-2.5 space-y-2">
+              {project.demoAccounts.map((cred) => (
+                <div
+                  key={cred.role + cred.email}
+                  className="flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs"
+                  style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}
+                >
+                  <div className="min-w-0">
+                    <span className="font-semibold">{cred.role}:</span>{" "}
+                    <code className="font-mono" style={{ color: "var(--muted)" }}>
+                      {cred.email}
+                    </code>{" "}
+                    <span style={{ color: "var(--muted)" }}>/</span>{" "}
+                    <code className="font-mono" style={{ color: "var(--muted)" }}>
+                      {cred.password}
+                    </code>
+                  </div>
+                  <div className="flex items-center gap-1.5">
+                    <button
+                      type="button"
+                      onClick={() => copyCredential(`${cred.role}-email`, cred.email)}
+                      className="inline-flex h-7 items-center gap-1 rounded-md border px-2 font-mono text-[10.5px] transition-opacity hover:opacity-80"
+                      style={{ borderColor: "var(--border)" }}
+                    >
+                      {copiedField === `${cred.role}-email` ? (
+                        <Check className="h-3 w-3" style={{ color: "var(--accent)" }} />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                      Email
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyCredential(`${cred.role}-pass`, cred.password)}
+                      className="inline-flex h-7 items-center gap-1 rounded-md border px-2 font-mono text-[10.5px] transition-opacity hover:opacity-80"
+                      style={{ borderColor: "var(--border)" }}
+                    >
+                      {copiedField === `${cred.role}-pass` ? (
+                        <Check className="h-3 w-3" style={{ color: "var(--accent)" }} />
+                      ) : (
+                        <Copy className="h-3 w-3" />
+                      )}
+                      Pass
+                    </button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="mt-6 flex flex-wrap gap-2.5 border-t pt-5" style={{ borderColor: "var(--border)" }}>
           {project.liveUrl && (

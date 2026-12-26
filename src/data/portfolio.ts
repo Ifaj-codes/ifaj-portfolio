@@ -16,6 +16,7 @@ export interface ProjectItem {
   repoUrl: string;
   secondaryRepoUrl?: string;
   secondaryRepoLabel?: string;
+  demoAccounts?: { role: string; email: string; password: string }[];
 }
 
 export interface ServiceItem {
@@ -99,6 +100,33 @@ export const SERVICES: ServiceItem[] = [
 
 export const PROJECTS: ProjectItem[] = [
   {
+    slug: "krishihaat",
+    title: "KrishiHaat",
+    subtitle: "Farm-to-Home Harvest Pre-Order Platform & AI Assistant",
+    category: "Full-Stack",
+    featured: true,
+    previewImage: "/projects/krishihaat.png",
+    summary:
+      "Role-based agricultural pre-order marketplace connecting verified farmer cooperatives with buyers so customers pre-order seasonal harvests directly in kilograms.",
+    architecture:
+      "Decoupled Next.js 16 (TypeScript) client and Express 5 + MongoDB/Mongoose REST API wired with BetterAuth same-origin auth proxy, Bearer JWT, SSLCommerz checkout, Recharts, jsPDF, and Gemini AI.",
+    highlights: [
+      "Multi-role Buyer, Farm Operator, and Admin dashboards with BetterAuth + JWT",
+      "SSLCommerz pre-order payment callbacks with downloadable jsPDF receipts",
+      "Integrated Gemini Harvest Assistant and 64-district onboarding filters",
+    ],
+    stack: ["Next.js 16", "TypeScript", "Express 5", "MongoDB", "Better Auth", "SSLCommerz", "Gemini AI"],
+    liveUrl: "https://krishihaat-client-liard.vercel.app",
+    apiUrl: "https://krishihaat-server-six.vercel.app",
+    repoUrl: "https://github.com/Ifaj-codes/krishihaat-client",
+    secondaryRepoUrl: "https://github.com/Ifaj-codes/krishihaat-server",
+    secondaryRepoLabel: "Server Repo",
+    demoAccounts: [
+      { role: "Buyer Demo", email: "buyer@krishihaat.com", password: "Password123" },
+      { role: "Operator Demo", email: "operator2@krishihaat.com", password: "Password123" },
+    ],
+  },
+  {
     slug: "zenspace",
     title: "ZenSpace",
     subtitle: "Tasks, Calendar Sync, Focus Rings & Markdown Notes",
@@ -119,6 +147,7 @@ export const PROJECTS: ProjectItem[] = [
     repoUrl: "https://github.com/Ifaj-codes/zenspace",
     secondaryRepoUrl: "https://github.com/Ifaj-codes/zenspace-pro",
     secondaryRepoLabel: "Pro Branch",
+    demoAccounts: [{ role: "Demo Workspace", email: "demo@zenspace.app", password: "password123" }],
   },
   {
     slug: "fixmate",
@@ -142,6 +171,7 @@ export const PROJECTS: ProjectItem[] = [
     repoUrl: "https://github.com/Ifaj-codes/fixmate-client",
     secondaryRepoUrl: "https://github.com/Ifaj-codes/fixmate-server",
     secondaryRepoLabel: "Server Repo",
+    demoAccounts: [{ role: "Admin Demo", email: "admin@fixmate.com", password: "Admin123#" }],
   },
   {
     slug: "dev-stack-builder",

@@ -72,6 +72,28 @@ export function PortfolioWorkspace() {
   }, []);
 
   useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const modeParam = params.get("mode");
+    const projectParam = params.get("project");
+    const tourParam = params.get("tour");
+    if (modeParam === "2d" || projectParam || tourParam === "2d") {
+      queueMicrotask(() => {
+        if (projectParam) {
+          setTarget2D({ section: "work", projectSlug: projectParam });
+        } else {
+          setTarget2D(null);
+        }
+        if (tourParam === "2d") {
+          setTour2DStep(0);
+          setTour2DPaused(false);
+          setTour2DActive(true);
+        }
+        setViewMode("2d");
+      });
+    }
+  }, []);
+
+  useEffect(() => {
     const sec = target2D?.section;
     if (viewMode !== "2d" || !sec) return;
     const timer = window.setTimeout(() => {

@@ -66,27 +66,27 @@ export function IfajOsOverlay({ open, activeTab, onTabChange, onClose, onSwitch2
       onClick={onClose}
     >
       <div
-        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border shadow-2xl"
+        className="flex max-h-[88vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border shadow-2xl"
         style={{ backgroundColor: "var(--card)", borderColor: "var(--border-strong)", color: "var(--ink)" }}
         onClick={(e) => e.stopPropagation()}
       >
         {/* Window Top Title Bar */}
         <div
-          className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3"
+          className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b px-4 py-3.5 sm:px-5"
           style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
         >
           <div className="flex items-center gap-3">
             <button
               type="button"
               onClick={onClose}
-              className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-medium hover:opacity-80"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl border px-3 text-xs font-medium hover:opacity-80"
               style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
             >
               <ArrowLeft className="h-3.5 w-3.5" /> 3D Room
             </button>
-            <div className="font-mono text-xs">
+            <div className="text-xs">
               <span className="font-semibold">IfajOS</span>
-              <span className="mx-2 opacity-40">/</span>
+              <span className="mx-2 opacity-40">·</span>
               <span style={{ color: "var(--muted)" }}>{PROFILE.name}</span>
             </div>
           </div>
@@ -95,14 +95,14 @@ export function IfajOsOverlay({ open, activeTab, onTabChange, onClose, onSwitch2
             <button
               type="button"
               onClick={onSwitch2D}
-              className="inline-flex min-h-9 items-center rounded-lg border px-2.5 text-xs font-medium hover:opacity-80"
+              className="inline-flex min-h-9 items-center rounded-xl border px-3 text-xs font-medium hover:opacity-80"
               style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
             >
               Classic 2D Page
             </button>
             <Link
               href="/cv"
-              className="inline-flex min-h-9 items-center gap-1 rounded-lg px-3 text-xs font-medium hover:opacity-90"
+              className="inline-flex min-h-9 items-center gap-1.5 rounded-xl px-3 text-xs font-medium hover:opacity-90"
               style={{ backgroundColor: "var(--ink)", color: "var(--bg)" }}
             >
               <FileText className="h-3.5 w-3.5" /> CV
@@ -111,7 +111,7 @@ export function IfajOsOverlay({ open, activeTab, onTabChange, onClose, onSwitch2
               type="button"
               onClick={onClose}
               aria-label="Close IfajOS monitor"
-              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg border hover:opacity-80"
+              className="inline-flex min-h-9 min-w-9 items-center justify-center rounded-xl border hover:opacity-80"
               style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
             >
               <X className="h-4 w-4" />
@@ -121,7 +121,7 @@ export function IfajOsOverlay({ open, activeTab, onTabChange, onClose, onSwitch2
 
         {/* OS Navigation Tabs */}
         <div
-          className="flex shrink-0 gap-1 overflow-x-auto border-b px-4 py-2.5"
+          className="flex shrink-0 gap-1 overflow-x-auto border-b px-4 py-2.5 sm:px-5"
           style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)" }}
           role="tablist"
         >
@@ -134,7 +134,7 @@ export function IfajOsOverlay({ open, activeTab, onTabChange, onClose, onSwitch2
                 role="tab"
                 aria-selected={active}
                 onClick={() => onTabChange(t.id)}
-                className="shrink-0 rounded-lg px-3 py-1.5 font-mono text-xs font-medium transition-colors"
+                className="shrink-0 rounded-xl px-3 py-1.5 text-xs font-medium transition-all"
                 style={{
                   backgroundColor: active ? "var(--ink)" : "transparent",
                   color: active ? "var(--bg)" : "var(--muted)",

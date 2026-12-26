@@ -57,7 +57,7 @@ export interface InteractiveHotspot {
   mesh: THREE.Object3D;
   station: StationId;
   title: string;
-  action: "os" | "chat" | "bird" | "fridge";
+  action: "os" | "chat" | "bird" | "fridge" | "ramen";
   osTab?: "about" | "projects" | "stack" | "education" | "credentials" | "contact";
   fridgeFilter?: "All" | "Projects" | "Frontend" | "Backend";
   speaker?: AnimeCharacter;
@@ -1162,6 +1162,16 @@ export function buildRamenScene(): RamenSceneHandle {
       });
     });
 
+    [broth, eggHalf, naruto].forEach((m) => {
+      hotspots.push({
+        mesh: m,
+        station: "ramenChat",
+        action: "ramen",
+        speaker: who,
+        title: "Taste Hot Ramen Fortune",
+      });
+    });
+
     diners.push({ who, root, head: headGroup, arm: armPivot, faceCanvas, faceCtx, faceTex, haloRing });
   };
 
@@ -1528,10 +1538,11 @@ export function buildRamenScene(): RamenSceneHandle {
     // Soft rising ramen bowl steam wisps
     for (const w of steamWisps) {
       const cyc = (elapsed * 0.36 + w.phase) % 1;
-      w.mesh.position.y = w.baseY + cyc * 0.44;
-      w.mesh.position.x = w.baseX + Math.sin(elapsed * 2 + w.phase * 6) * 0.03;
+      w.mesh.position.y = w.baseY + cyc * 0.52;
+      w.mesh.position.x = w.baseX + Math.sin(elapsed * 2 + w.phase * 6) * 0.035;
+      w.mesh.scale.setScalar(0.85 + cyc * 0.65);
       const mat = w.mesh.material as THREE.MeshBasicMaterial;
-      mat.opacity = Math.sin(cyc * Math.PI) * 0.44;
+      mat.opacity = Math.sin(cyc * Math.PI) * 0.58;
     }
 
     const faceTick = Math.floor(elapsed * 9);

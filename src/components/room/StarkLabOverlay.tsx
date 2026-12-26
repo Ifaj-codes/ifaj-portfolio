@@ -98,16 +98,16 @@ const INITIAL_TURNS: ChatTurn[] = [
 
 const QUICK_PROMPTS: Record<StarkPersona, string[]> = {
   jarvis: [
+    "Summarize Ifaj's full-stack & DB skills",
+    "Explain KrishiHaat & ZenSpace architecture",
     "Jarvis, am I going to become successful?",
-    "Explain C++ pointers vs references cleanly",
-    "Weather in Dhaka",
     "Solve 3x + 7 = 28",
   ],
   friday: [
+    "Why should we hire Ifaj for an internship?",
+    "What makes FixMate & KrishiHaat stand out?",
     "Friday, do you think I'm smart?",
     "Debug an async race condition in JS",
-    "Latest AI news",
-    "What makes ZenSpace impressive?",
   ],
 };
 
