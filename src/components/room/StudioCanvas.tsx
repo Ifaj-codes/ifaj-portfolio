@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -8,7 +8,22 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { Compass, Cpu, FileText, LayoutList, Moon, RotateCcw, Square, Sun, Volume2, VolumeX } from "lucide-react";
+import {
+  ChevronLeft,
+  ChevronRight,
+  Compass,
+  Cpu,
+  FileText,
+  LayoutList,
+  Moon,
+  Pause,
+  Play,
+  RotateCcw,
+  Square,
+  Sun,
+  Volume2,
+  VolumeX,
+} from "lucide-react";
 import {
   buildRamenScene,
   STATION_PRESETS,
@@ -20,6 +35,7 @@ import {
 import { DrinkFridgeModal } from "./DrinkFridgeModal";
 import { IfajOsOverlay, type OsTab } from "./IfajOsOverlay";
 import { StarkLabOverlay } from "./StarkLabOverlay";
+import { TOUR_CHAPTERS } from "./tourWaypoints";
 import { PROFILE } from "@/data/portfolio";
 
 interface StudioCanvasProps {
@@ -40,6 +56,21 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
   } | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
+  const tourRef = useRef<{
+    active: boolean;
+    paused: boolean;
+    chapterIdx: number;
+    elapsed: number;
+    entryPos: THREE.Vector3;
+    entryLook: THREE.Vector3;
+  }>({
+    active: false,
+    paused: false,
+    chapterIdx: 0,
+    elapsed: 0,
+    entryPos: new THREE.Vector3(),
+    entryLook: new THREE.Vector3(),
+  });
 
   const [roomTheme, setRoomTheme] = useState<RoomTheme>("night");
   const [activeStation, setActiveStation] = useState<StationId>("overview");
@@ -54,52 +85,91 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
   const [sceneReady, setSceneReady] = useState(false);
   const [ambientMuted, setAmbientMuted] = useState(false);
   const [tourActive, setTourActive] = useState(false);
+  const [tourChapterIdx, setTourChapterIdx] = useState(0);
+  const [tourPaused, setTourPaused] = useState(false);
 
-  const focusStation = (
-    station: StationId,
-    mode?: {
-      osTab?: OsTab;
-      chatSpeaker?: AnimeCharacter;
-      fridgeFilter?: "All" | "Projects" | "Frontend" | "Backend";
-    },
-  ) => {
-    setActiveStation(station);
+  const stopTour = useCallback(() => {
+    tourRef.current.active = false;
+    tourRef.current.paused = false;
+    setTourActive(false);
+    setTourPaused(false);
+  }, []);
+
+  const beginTourChapter = (index: number) => {
+    const safeIdx = ((index % TOUR_CHAPTERS.length) + TOUR_CHAPTERS.length) % TOUR_CHAPTERS.length;
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
-    const preset = STATION_PRESETS[station];
-    if (cam && ctrl && preset) {
-      tweenRef.current = {
-        active: true,
-        startPos: cam.position.clone(),
-        endPos: new THREE.Vector3(...preset.cameraPos),
-        startTarget: ctrl.target.clone(),
-        endTarget: new THREE.Vector3(...preset.lookAt),
-        progress: 0,
-      };
+    if (tweenRef.current) tweenRef.current.active = false;
+    if (cam && ctrl) {
+      tourRef.current.entryPos.copy(cam.position);
+      tourRef.current.entryLook.copy(ctrl.target);
     }
-
-    if (mode?.chatSpeaker) {
-      setTourActive(false);
-      setOsOpen(false);
-      setFridgeOpen(false);
-      setSpeaker(mode.chatSpeaker);
-      setTimeout(() => setChatOpen(true), 320);
-    } else if (mode?.fridgeFilter) {
-      setTourActive(false);
-      setChatOpen(false);
-      setOsOpen(false);
-      handleRef.current?.setTalkingSpeaker(null);
-      setFridgeFilter(mode.fridgeFilter);
-      setTimeout(() => setFridgeOpen(true), 320);
-    } else if (mode?.osTab) {
-      setTourActive(false);
-      setChatOpen(false);
-      setFridgeOpen(false);
-      handleRef.current?.setTalkingSpeaker(null);
-      setOsTab(mode.osTab);
-      setTimeout(() => setOsOpen(true), 360);
-    }
+    tourRef.current.chapterIdx = safeIdx;
+    tourRef.current.elapsed = 0;
+    tourRef.current.paused = false;
+    tourRef.current.active = true;
+    setTourChapterIdx(safeIdx);
+    setActiveStation(TOUR_CHAPTERS[safeIdx].station);
+    setTourPaused(false);
+    setTourActive(true);
   };
+
+  const toggleTourPause = () => {
+    if (!tourRef.current.active) return;
+    const nextPaused = !tourRef.current.paused;
+    tourRef.current.paused = nextPaused;
+    setTourPaused(nextPaused);
+  };
+
+  const focusStation = useCallback(
+    (
+      station: StationId,
+      mode?: {
+        osTab?: OsTab;
+        chatSpeaker?: AnimeCharacter;
+        fridgeFilter?: "All" | "Projects" | "Frontend" | "Backend";
+      },
+    ) => {
+      stopTour();
+      setActiveStation(station);
+      const cam = cameraRef.current;
+      const ctrl = controlsRef.current;
+      const preset = STATION_PRESETS[station];
+      if (cam && ctrl && preset) {
+        tweenRef.current = {
+          active: true,
+          startPos: cam.position.clone(),
+          endPos: new THREE.Vector3(...preset.cameraPos),
+          startTarget: ctrl.target.clone(),
+          endTarget: new THREE.Vector3(...preset.lookAt),
+          progress: 0,
+        };
+      }
+
+      if (mode?.chatSpeaker) {
+        setTourActive(false);
+        setOsOpen(false);
+        setFridgeOpen(false);
+        setSpeaker(mode.chatSpeaker);
+        setTimeout(() => setChatOpen(true), 320);
+      } else if (mode?.fridgeFilter) {
+        setTourActive(false);
+        setChatOpen(false);
+        setOsOpen(false);
+        handleRef.current?.setTalkingSpeaker(null);
+        setFridgeFilter(mode.fridgeFilter);
+        setTimeout(() => setFridgeOpen(true), 320);
+      } else if (mode?.osTab) {
+        setTourActive(false);
+        setChatOpen(false);
+        setFridgeOpen(false);
+        handleRef.current?.setTalkingSpeaker(null);
+        setOsTab(mode.osTab);
+        setTimeout(() => setOsOpen(true), 360);
+      }
+    },
+    [stopTour],
+  );
 
   useEffect(() => {
     const container = containerRef.current;
@@ -183,10 +253,24 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     let nightAudioUnlocked = false;
     const onPointerDown = (e: PointerEvent) => {
       downPos = { x: e.clientX, y: e.clientY };
-      setTourActive(false);
+      if (tourRef.current.active) {
+        tourRef.current.active = false;
+        tourRef.current.paused = false;
+        setTourActive(false);
+        setTourPaused(false);
+      }
       if (!nightAudioUnlocked) {
         nightAudioUnlocked = true;
         ramenShop.playNightAmbience();
+      }
+    };
+
+    const onWheel = () => {
+      if (tourRef.current.active) {
+        tourRef.current.active = false;
+        tourRef.current.paused = false;
+        setTourActive(false);
+        setTourPaused(false);
       }
     };
 
@@ -219,6 +303,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     renderer.domElement.addEventListener("pointerdown", onPointerDown);
     renderer.domElement.addEventListener("pointermove", onPointerMove);
     renderer.domElement.addEventListener("pointerup", onPointerUp);
+    renderer.domElement.addEventListener("wheel", onWheel, { passive: true });
 
     const onResize = () => {
       if (!container) return;
@@ -235,12 +320,86 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     const clock = new THREE.Clock();
     let raf = 0;
 
+    const scratchStartPos = new THREE.Vector3();
+    const scratchEndPos = new THREE.Vector3();
+    const scratchStartLook = new THREE.Vector3();
+    const scratchEndLook = new THREE.Vector3();
+
     let firstFrameDone = false;
     const animate = () => {
       const delta = clock.getDelta();
       const elapsed = clock.getElapsedTime();
 
-      if (tweenRef.current && tweenRef.current.active) {
+      const tour = tourRef.current;
+      if (tour.active && !tour.paused) {
+        const ch = TOUR_CHAPTERS[tour.chapterIdx];
+        if (!ch) {
+          tour.active = false;
+          queueMicrotask(() => {
+            setTourActive(false);
+            setTourPaused(false);
+          });
+        } else {
+          tour.elapsed += Math.min(delta, 0.05);
+          const blendSec = Math.min(1.05, ch.durationSec * 0.24);
+          const smooth = (t: number) => t * t * (3 - 2 * t);
+
+          scratchStartPos.set(...ch.startPos);
+          scratchStartLook.set(...ch.startLook);
+
+          if (tour.elapsed < blendSec) {
+            const k = smooth(Math.min(1, tour.elapsed / blendSec));
+            camera.position.lerpVectors(tour.entryPos, scratchStartPos, k);
+            controls.target.lerpVectors(tour.entryLook, scratchStartLook, k);
+          } else {
+            const span = Math.max(0.1, ch.durationSec - blendSec);
+            const u = Math.min(1, (tour.elapsed - blendSec) / span);
+            if (ch.orbit360) {
+              const offsetX = ch.startPos[0] - ch.startLook[0];
+              const offsetZ = ch.startPos[2] - ch.startLook[2];
+              const baseR = Math.hypot(offsetX, offsetZ);
+              const baseAngle = Math.atan2(offsetX, offsetZ);
+              const angle = baseAngle - u * Math.PI * 2;
+              const radius = baseR + Math.sin(u * Math.PI) * 0.45;
+              const y = ch.startPos[1] + Math.sin(u * Math.PI) * 0.52;
+              camera.position.set(
+                ch.startLook[0] + Math.sin(angle) * radius,
+                y,
+                ch.startLook[2] + Math.cos(angle) * radius,
+              );
+              controls.target.copy(scratchStartLook);
+            } else {
+              const k = smooth(u);
+              scratchEndPos.set(...ch.endPos);
+              scratchEndLook.set(...ch.endLook);
+              camera.position.lerpVectors(scratchStartPos, scratchEndPos, k);
+              controls.target.lerpVectors(scratchStartLook, scratchEndLook, k);
+            }
+          }
+
+          if (tour.elapsed >= ch.durationSec) {
+            const nextIdx = tour.chapterIdx + 1;
+            if (nextIdx >= TOUR_CHAPTERS.length) {
+              tour.active = false;
+              queueMicrotask(() => {
+                setTourActive(false);
+                setTourPaused(false);
+                setActiveStation("overview");
+              });
+            } else {
+              tour.chapterIdx = nextIdx;
+              tour.elapsed = 0;
+              tour.entryPos.copy(camera.position);
+              tour.entryLook.copy(controls.target);
+              const nextStation = TOUR_CHAPTERS[nextIdx].station;
+              queueMicrotask(() => {
+                setTourChapterIdx(nextIdx);
+                setActiveStation(nextStation);
+              });
+            }
+          }
+        }
+      } else if (tweenRef.current && tweenRef.current.active) {
         const tw = tweenRef.current;
         tw.progress = Math.min(1, tw.progress + delta * 1.45);
         const ease = 1 - Math.pow(1 - tw.progress, 3);
@@ -266,6 +425,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       renderer.domElement.removeEventListener("pointerdown", onPointerDown);
       renderer.domElement.removeEventListener("pointermove", onPointerMove);
       renderer.domElement.removeEventListener("pointerup", onPointerUp);
+      renderer.domElement.removeEventListener("wheel", onWheel);
       controls.dispose();
       ramenShop.dispose();
       bloomPass.dispose();
@@ -275,7 +435,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         container.removeChild(renderer.domElement);
       }
     };
-  }, []);
+  }, [focusStation]);
 
   useEffect(() => {
     handleRef.current?.setTheme(roomTheme);
@@ -287,21 +447,6 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
   useEffect(() => {
     handleRef.current?.setAmbientMuted(ambientMuted);
   }, [ambientMuted]);
-
-  useEffect(() => {
-    if (!tourActive) return;
-    const tourOrder: StationId[] = ["ramenChat", "projects", "about", "credentials", "contact", "overview"];
-    let idx = 0;
-    const timer = window.setInterval(() => {
-      idx += 1;
-      if (idx >= tourOrder.length) {
-        setTourActive(false);
-        return;
-      }
-      focusStation(tourOrder[idx]);
-    }, 3200);
-    return () => window.clearInterval(timer);
-  }, [tourActive]);
 
   if (webglUnsupported) {
     return (
@@ -450,12 +595,130 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
         </div>
       </header>
 
-      {/* Bottom Camera Preset Navigation Dock */}
+      {/* Bottom Stack: Guided 360° Tour HUD + Preset Navigation Dock */}
       {!chatOpen && !osOpen && !fridgeOpen && (
-        <nav
-          aria-label="3D ramen shop navigation"
-          className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex justify-center px-3"
-        >
+        <div className="pointer-events-none fixed inset-x-0 bottom-3 z-30 flex flex-col items-center gap-2 px-3">
+          {tourActive && TOUR_CHAPTERS[tourChapterIdx] && (
+            <aside aria-label="Guided 3D tour controls" className="flex w-full justify-center">
+              <div
+                className={`pointer-events-auto w-full max-w-lg rounded-2xl border p-3.5 shadow-xl ${blurClass}`}
+                style={glassStyle}
+              >
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <div className="flex items-center gap-2">
+                  <span
+                    className="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold"
+                    style={{
+                      backgroundColor: isNight ? "rgba(56, 189, 248, 0.16)" : "rgba(2, 132, 199, 0.12)",
+                      color: isNight ? "#38bdf8" : "#0369a1",
+                    }}
+                  >
+                    {String(tourChapterIdx + 1).padStart(2, "0")} / {String(TOUR_CHAPTERS.length).padStart(2, "0")}
+                  </span>
+                  <h2 className="truncate text-xs font-semibold sm:text-sm">
+                    {TOUR_CHAPTERS[tourChapterIdx].title}
+                  </h2>
+                </div>
+                <p className="mt-1 text-[11px] leading-snug" style={{ color: subTextColor }}>
+                  {TOUR_CHAPTERS[tourChapterIdx].subtitle}
+                </p>
+              </div>
+              {TOUR_CHAPTERS[tourChapterIdx].actionLabel && TOUR_CHAPTERS[tourChapterIdx].actionMode && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    focusStation(
+                      TOUR_CHAPTERS[tourChapterIdx].station,
+                      TOUR_CHAPTERS[tourChapterIdx].actionMode,
+                    )
+                  }
+                  className="shrink-0 rounded-lg px-2.5 py-1.5 font-mono text-[10px] font-semibold transition-opacity hover:opacity-90"
+                  style={{
+                    backgroundColor: isNight ? "#38bdf8" : "#0284c7",
+                    color: isNight ? "#090b12" : "#ffffff",
+                  }}
+                >
+                  {TOUR_CHAPTERS[tourChapterIdx].actionLabel}
+                </button>
+              )}
+            </div>
+
+            <div className="mt-2.5 flex items-center gap-1" role="tablist" aria-label="Tour stops">
+              {TOUR_CHAPTERS.map((chapter, idx) => (
+                <button
+                  key={chapter.id}
+                  type="button"
+                  onClick={() => beginTourChapter(idx)}
+                  aria-label={`Jump to tour stop ${idx + 1}: ${chapter.title}`}
+                  className="h-1.5 flex-1 rounded-full transition-colors"
+                  style={{
+                    backgroundColor:
+                      idx === tourChapterIdx
+                        ? isNight
+                          ? "#38bdf8"
+                          : "#0284c7"
+                        : idx < tourChapterIdx
+                          ? isNight
+                            ? "rgba(56, 189, 248, 0.45)"
+                            : "rgba(2, 132, 199, 0.4)"
+                          : isNight
+                            ? "rgba(255, 255, 255, 0.16)"
+                            : "rgba(15, 23, 42, 0.14)",
+                  }}
+                />
+              ))}
+            </div>
+
+            <div className="mt-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1">
+                <button
+                  type="button"
+                  onClick={() => beginTourChapter(tourChapterIdx - 1)}
+                  aria-label="Previous tour stop"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
+                  style={{ borderColor: isNight ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.14)" }}
+                >
+                  <ChevronLeft className="h-3.5 w-3.5" />
+                  Prev
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleTourPause}
+                  aria-label={tourPaused ? "Resume guided tour" : "Pause guided tour"}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
+                  style={{ borderColor: isNight ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.14)" }}
+                >
+                  {tourPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
+                  {tourPaused ? "Resume" : "Pause"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => beginTourChapter(tourChapterIdx + 1)}
+                  aria-label="Next tour stop"
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
+                  style={{ borderColor: isNight ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.14)" }}
+                >
+                  Next
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={stopTour}
+                className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 font-mono text-[11px] font-semibold transition-opacity hover:opacity-85"
+                style={{ color: isNight ? "#fca5a5" : "#b91c1c" }}
+              >
+                <Square className="h-2.5 w-2.5" />
+                End Tour
+              </button>
+            </div>
+              </div>
+            </aside>
+          )}
+
+          {/* Bottom Camera Preset Navigation Dock */}
+          <nav aria-label="3D ramen shop navigation" className="flex w-full justify-center">
           <div
             className={`pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border p-1 shadow-lg ${blurClass}`}
             style={glassStyle}
@@ -464,11 +727,10 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
               type="button"
               onClick={() => {
                 if (tourActive) {
-                  setTourActive(false);
+                  stopTour();
                   return;
                 }
-                setTourActive(true);
-                focusStation("ramenChat");
+                beginTourChapter(0);
               }}
               className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-semibold transition-colors"
               style={{
@@ -522,7 +784,8 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
               );
             })}
           </div>
-        </nav>
+          </nav>
+        </div>
       )}
 
       {/* Hover Tooltip */}
