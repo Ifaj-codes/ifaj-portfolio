@@ -164,7 +164,7 @@ export function Tour2DHud({
                 onSelectStep((stepIndex - 1 + TOUR_2D_STEPS.length) % TOUR_2D_STEPS.length)
               }
               aria-label="Previous 2D tour section"
-              className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+              className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition-opacity hover:opacity-80 sm:px-2.5"
               style={{ borderColor: "var(--border)" }}
             >
               <ChevronLeft className="h-3.5 w-3.5" />
@@ -174,7 +174,7 @@ export function Tour2DHud({
               type="button"
               onClick={onTogglePause}
               aria-label={paused ? "Resume 2D tour" : "Pause 2D tour"}
-              className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+              className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition-opacity hover:opacity-80 sm:px-2.5"
               style={{ borderColor: "var(--border)" }}
             >
               {paused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
@@ -184,7 +184,7 @@ export function Tour2DHud({
               type="button"
               onClick={() => onSelectStep((stepIndex + 1) % TOUR_2D_STEPS.length)}
               aria-label="Next 2D tour section"
-              className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+              className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition-opacity hover:opacity-80 sm:px-2.5"
               style={{ borderColor: "var(--border)" }}
             >
               Next
@@ -195,7 +195,7 @@ export function Tour2DHud({
             <button
               type="button"
               onClick={onEnter3D}
-              className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+              className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
               style={{ borderColor: "var(--border)" }}
             >
               <Box className="h-3 w-3" />
@@ -204,7 +204,7 @@ export function Tour2DHud({
             <button
               type="button"
               onClick={onEndTour}
-              className="inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-medium transition-opacity hover:opacity-75"
+              className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-xs font-medium transition-opacity hover:opacity-75"
               style={{ color: "var(--muted)" }}
             >
               <Square className="h-2.5 w-2.5" />

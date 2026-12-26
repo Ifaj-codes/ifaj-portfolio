@@ -754,13 +754,13 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                   })}
                 </div>
 
-                <div className="mt-3 flex items-center justify-between gap-2">
+                <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
                   <div className="flex items-center gap-1">
                     <button
                       type="button"
                       onClick={() => beginTourChapter(tourChapterIdx - 1)}
                       aria-label="Previous tour stop"
-                      className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+                      className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition-opacity hover:opacity-80 sm:px-2.5"
                       style={{ borderColor: hairlineDivider }}
                     >
                       <ChevronLeft className="h-3.5 w-3.5" />
@@ -770,7 +770,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                       type="button"
                       onClick={toggleTourPause}
                       aria-label={tourPaused ? "Resume guided tour" : "Pause guided tour"}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+                      className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition-opacity hover:opacity-80 sm:px-2.5"
                       style={{ borderColor: hairlineDivider }}
                     >
                       {tourPaused ? <Play className="h-3 w-3" /> : <Pause className="h-3 w-3" />}
@@ -780,7 +780,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                       type="button"
                       onClick={() => beginTourChapter(tourChapterIdx + 1)}
                       aria-label="Next tour stop"
-                      className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+                      className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border px-2 text-xs font-medium transition-opacity hover:opacity-80 sm:px-2.5"
                       style={{ borderColor: hairlineDivider }}
                     >
                       Next
@@ -794,7 +794,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                         stopTour();
                         onSwitch2D({ startTour2D: true });
                       }}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+                      className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl border px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
                       style={{ borderColor: hairlineDivider }}
                     >
                       <LayoutList className="h-3 w-3" />
@@ -803,7 +803,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                     <button
                       type="button"
                       onClick={stopTour}
-                      className="inline-flex h-8 items-center gap-1 rounded-xl px-2 text-xs font-medium transition-opacity hover:opacity-75"
+                      className="inline-flex h-8 items-center gap-1 whitespace-nowrap rounded-xl px-2 text-xs font-medium transition-opacity hover:opacity-75"
                       style={{ color: subTextColor }}
                     >
                       <Square className="h-2.5 w-2.5" />
