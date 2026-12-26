@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
   Box,
+  Compass,
   Cpu,
   FileText,
   FolderGit2,
@@ -24,6 +25,7 @@ export interface CommandPaletteProps {
   onSelectProject: (slug: string) => void;
   onOpenLab: (persona: "jarvis" | "friday") => void;
   onEnter3D: () => void;
+  onStart2DTour?: () => void;
   onOpenCv: () => void;
   onToggleTheme: () => void;
 }
@@ -34,7 +36,7 @@ interface PaletteEntry {
   label: string;
   hint: string;
   keywords: string;
-  icon: "cpu" | "sparkles" | "box" | "file" | "moon" | "hash" | "project";
+  icon: "cpu" | "sparkles" | "box" | "compass" | "file" | "moon" | "hash" | "project";
   run: () => void;
 }
 
@@ -58,6 +60,7 @@ export function CommandPalette({
   onSelectProject,
   onOpenLab,
   onEnter3D,
+  onStart2DTour,
   onOpenCv,
   onToggleTheme,
 }: CommandPaletteProps) {
@@ -94,6 +97,7 @@ export function CommandPalette({
       onSelectProject={onSelectProject}
       onOpenLab={onOpenLab}
       onEnter3D={onEnter3D}
+      onStart2DTour={onStart2DTour}
       onOpenCv={onOpenCv}
       onToggleTheme={onToggleTheme}
     />
@@ -106,6 +110,7 @@ function CommandPaletteDialog({
   onSelectProject,
   onOpenLab,
   onEnter3D,
+  onStart2DTour,
   onOpenCv,
   onToggleTheme,
 }: Omit<CommandPaletteProps, "open" | "enabled" | "onOpen">) {
@@ -137,6 +142,19 @@ function CommandPaletteDialog({
         icon: "sparkles",
         run: () => onOpenLab("friday"),
       },
+      ...(onStart2DTour
+        ? [
+            {
+              id: "action-tour-2d",
+              group: "Quick Actions" as const,
+              label: "Start 2D Guided Tour",
+              hint: "Auto-walkthrough across all 8 2D portfolio sections",
+              keywords: "tour guided walkthrough 2d sections",
+              icon: "compass" as const,
+              run: onStart2DTour,
+            },
+          ]
+        : []),
       {
         id: "action-3d",
         group: "Quick Actions",
@@ -187,7 +205,7 @@ function CommandPaletteDialog({
     }));
 
     return [...quickActions, ...sectionEntries, ...projectEntries];
-  }, [onOpenLab, onEnter3D, onOpenCv, onToggleTheme, onNavigateSection, onSelectProject]);
+  }, [onOpenLab, onEnter3D, onStart2DTour, onOpenCv, onToggleTheme, onNavigateSection, onSelectProject]);
 
   const filtered = useMemo(() => {
     const trimmed = query.trim().toLowerCase();
@@ -238,6 +256,8 @@ function CommandPaletteDialog({
         return <Sparkles className="h-4 w-4" />;
       case "box":
         return <Box className="h-4 w-4" />;
+      case "compass":
+        return <Compass className="h-4 w-4" />;
       case "file":
         return <FileText className="h-4 w-4" />;
       case "moon":

@@ -2,10 +2,11 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Box, Cpu } from "lucide-react";
+import { Box, Compass, Cpu } from "lucide-react";
 import { CommandPalette } from "@/components/CommandPalette";
 import { MotionChrome } from "@/components/MotionChrome";
 import { Sidebar } from "@/components/Sidebar";
+import { TOUR_2D_STEPS, Tour2DHud } from "@/components/Tour2DHud";
 import { StudioCanvas } from "@/components/room/StudioCanvas";
 import { StarkLabOverlay } from "@/components/room/StarkLabOverlay";
 import type { StarkPersona } from "@/components/room/StarkHologramCanvas";
@@ -19,7 +20,7 @@ import { ServicesSection } from "@/sections/ServicesSection";
 import { StackSection } from "@/sections/StackSection";
 
 interface Focus2DTarget {
-  section: "work" | "stack";
+  section?: "work" | "stack";
   projectSlug?: string;
 }
 
@@ -30,6 +31,32 @@ export function PortfolioWorkspace() {
   const [labOpen, setLabOpen] = useState(false);
   const [labPersona, setLabPersona] = useState<StarkPersona>("jarvis");
   const [paletteOpen, setPaletteOpen] = useState(false);
+  const [tour2DActive, setTour2DActive] = useState(false);
+  const [tour2DStep, setTour2DStep] = useState(0);
+  const [tour2DPaused, setTour2DPaused] = useState(false);
+
+  const handleSelect2DStep = useCallback((idx: number) => {
+    const safe = ((idx % TOUR_2D_STEPS.length) + TOUR_2D_STEPS.length) % TOUR_2D_STEPS.length;
+    setTour2DStep(safe);
+    const id = TOUR_2D_STEPS[safe]?.sectionId;
+    if (id) {
+      document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+  }, []);
+
+  const handleStart2DTour = useCallback(() => {
+    setTour2DStep(0);
+    setTour2DPaused(false);
+    setTour2DActive(true);
+    window.setTimeout(() => {
+      document.getElementById(TOUR_2D_STEPS[0].sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+    }, 60);
+  }, []);
+
+  const handleEnd2DTour = useCallback(() => {
+    setTour2DActive(false);
+    setTour2DPaused(false);
+  }, []);
 
   const handleToggleTheme = useCallback(() => {
     const current =
@@ -45,9 +72,10 @@ export function PortfolioWorkspace() {
   }, []);
 
   useEffect(() => {
-    if (viewMode !== "2d" || !target2D) return;
+    const sec = target2D?.section;
+    if (viewMode !== "2d" || !sec) return;
     const timer = window.setTimeout(() => {
-      document.getElementById(target2D.section)?.scrollIntoView({ behavior: "smooth", block: "start" });
+      document.getElementById(sec)?.scrollIntoView({ behavior: "smooth", block: "start" });
     }, 80);
     return () => window.clearTimeout(timer);
   }, [viewMode, target2D]);
@@ -56,7 +84,20 @@ export function PortfolioWorkspace() {
     return (
       <StudioCanvas
         onSwitch2D={(nextTarget) => {
-          setTarget2D(nextTarget ?? null);
+          if (nextTarget?.startTour2D) {
+            setTarget2D(null);
+            setTour2DStep(0);
+            setTour2DPaused(false);
+            setTour2DActive(true);
+            setViewMode("2d");
+            return;
+          }
+          setTour2DActive(false);
+          setTarget2D(
+            nextTarget?.section
+              ? { section: nextTarget.section, projectSlug: nextTarget.projectSlug }
+              : null,
+          );
           setViewMode("2d");
         }}
       />
@@ -68,28 +109,59 @@ export function PortfolioWorkspace() {
       <MotionChrome />
       <Sidebar onOpenPalette={() => setPaletteOpen(true)} />
 
-      <div className="fixed right-4 bottom-4 z-40 flex items-center gap-2 sm:right-6 sm:bottom-6">
-        <button
-          type="button"
-          onClick={() => setLabOpen(true)}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold shadow-md transition-transform hover:-translate-y-0.5"
-          style={{ backgroundColor: "#030917", color: "#38bdf8", borderColor: "rgba(56, 189, 248, 0.45)" }}
-        >
-          <Cpu className="h-3.5 w-3.5" /> Stark AI
-        </button>
+      {!tour2DActive && (
+        <div className="fixed right-4 bottom-4 z-40 flex items-center gap-2 sm:right-6 sm:bottom-6">
+          <button
+            type="button"
+            onClick={handleStart2DTour}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3 text-xs font-semibold shadow-md transition-transform hover:-translate-y-0.5"
+            style={{
+              backgroundColor: "var(--surface)",
+              color: "var(--accent)",
+              borderColor: "var(--border-strong)",
+            }}
+          >
+            <Compass className="h-3.5 w-3.5" /> 2D Tour
+          </button>
 
-        <button
-          type="button"
-          onClick={() => {
-            setTarget2D(null);
-            setViewMode("3d");
-          }}
-          className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-medium shadow-md transition-transform hover:-translate-y-0.5"
-          style={{ backgroundColor: "var(--ink)", color: "var(--bg)", borderColor: "var(--border)" }}
-        >
-          <Box className="h-3.5 w-3.5" /> Enter 3D Studio
-        </button>
-      </div>
+          <button
+            type="button"
+            onClick={() => setLabOpen(true)}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-semibold shadow-md transition-transform hover:-translate-y-0.5"
+            style={{ backgroundColor: "#030917", color: "#38bdf8", borderColor: "rgba(56, 189, 248, 0.45)" }}
+          >
+            <Cpu className="h-3.5 w-3.5" /> Stark AI
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              setTarget2D(null);
+              setTour2DActive(false);
+              setViewMode("3d");
+            }}
+            className="inline-flex min-h-10 items-center gap-2 rounded-xl border px-3.5 text-xs font-medium shadow-md transition-transform hover:-translate-y-0.5"
+            style={{ backgroundColor: "var(--ink)", color: "var(--bg)", borderColor: "var(--border)" }}
+          >
+            <Box className="h-3.5 w-3.5" /> Enter 3D Studio
+          </button>
+        </div>
+      )}
+
+      <Tour2DHud
+        active={tour2DActive}
+        stepIndex={tour2DStep}
+        paused={tour2DPaused}
+        onSelectStep={handleSelect2DStep}
+        onTogglePause={() => setTour2DPaused((p) => !p)}
+        onEndTour={handleEnd2DTour}
+        onToggleTheme={handleToggleTheme}
+        onEnter3D={() => {
+          setTarget2D(null);
+          setTour2DActive(false);
+          setViewMode("3d");
+        }}
+      />
 
       <StarkLabOverlay
         open={labOpen}
@@ -114,8 +186,10 @@ export function PortfolioWorkspace() {
           setLabPersona(persona);
           setLabOpen(true);
         }}
+        onStart2DTour={handleStart2DTour}
         onEnter3D={() => {
           setTarget2D(null);
+          setTour2DActive(false);
           setViewMode("3d");
         }}
         onOpenCv={() => router.push("/cv")}

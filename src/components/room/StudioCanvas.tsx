@@ -39,7 +39,7 @@ import { TOUR_CHAPTERS } from "./tourWaypoints";
 import { PROFILE } from "@/data/portfolio";
 
 interface StudioCanvasProps {
-  onSwitch2D: (target?: { section: "work" | "stack"; projectSlug?: string }) => void;
+  onSwitch2D: (target?: { section?: "work" | "stack"; projectSlug?: string; startTour2D?: boolean }) => void;
 }
 
 export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
@@ -88,6 +88,16 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
   const [tourChapterIdx, setTourChapterIdx] = useState(0);
   const [tourPaused, setTourPaused] = useState(false);
 
+  const onSwitch2DRef = useRef(onSwitch2D);
+  const roomThemeRef = useRef<RoomTheme>(roomTheme);
+  const ambientMutedRef = useRef(ambientMuted);
+
+  useEffect(() => {
+    onSwitch2DRef.current = onSwitch2D;
+    roomThemeRef.current = roomTheme;
+    ambientMutedRef.current = ambientMuted;
+  }, [onSwitch2D, roomTheme, ambientMuted]);
+
   const stopTour = useCallback(() => {
     tourRef.current.active = false;
     tourRef.current.paused = false;
@@ -97,6 +107,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
 
   const beginTourChapter = (index: number) => {
     const safeIdx = ((index % TOUR_CHAPTERS.length) + TOUR_CHAPTERS.length) % TOUR_CHAPTERS.length;
+    const chapter = TOUR_CHAPTERS[safeIdx];
     const cam = cameraRef.current;
     const ctrl = controlsRef.current;
     if (tweenRef.current) tweenRef.current.active = false;
@@ -109,7 +120,17 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     tourRef.current.paused = false;
     tourRef.current.active = true;
     setTourChapterIdx(safeIdx);
-    setActiveStation(TOUR_CHAPTERS[safeIdx].station);
+    setActiveStation(chapter.station);
+    if (chapter.theme !== roomThemeRef.current) {
+      roomThemeRef.current = chapter.theme;
+      setRoomTheme(chapter.theme);
+      if (!ambientMutedRef.current) {
+        setTimeout(() => {
+          if (chapter.theme === "day") handleRef.current?.singBird();
+          else handleRef.current?.playNightAmbience();
+        }, 120);
+      }
+    }
     setTourPaused(false);
     setTourActive(true);
   };
@@ -385,16 +406,28 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                 setTourActive(false);
                 setTourPaused(false);
                 setActiveStation("overview");
+                onSwitch2DRef.current({ startTour2D: true });
               });
             } else {
               tour.chapterIdx = nextIdx;
               tour.elapsed = 0;
               tour.entryPos.copy(camera.position);
               tour.entryLook.copy(controls.target);
-              const nextStation = TOUR_CHAPTERS[nextIdx].station;
+              const nextChapter = TOUR_CHAPTERS[nextIdx];
+              const themeChanged = nextChapter.theme !== roomThemeRef.current;
+              if (themeChanged) {
+                roomThemeRef.current = nextChapter.theme;
+              }
               queueMicrotask(() => {
                 setTourChapterIdx(nextIdx);
-                setActiveStation(nextStation);
+                setActiveStation(nextChapter.station);
+                if (themeChanged) {
+                  setRoomTheme(nextChapter.theme);
+                  if (!ambientMutedRef.current) {
+                    if (nextChapter.theme === "day") ramenShop.singBird();
+                    else ramenShop.playNightAmbience();
+                  }
+                }
               });
             }
           }
@@ -616,6 +649,26 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                   >
                     {String(tourChapterIdx + 1).padStart(2, "0")} / {String(TOUR_CHAPTERS.length).padStart(2, "0")}
                   </span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const nextTheme = isNight ? "day" : "night";
+                      setRoomTheme(nextTheme);
+                      if (!ambientMuted) {
+                        if (nextTheme === "day") handleRef.current?.singBird();
+                        else handleRef.current?.playNightAmbience();
+                      }
+                    }}
+                    className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold transition-opacity hover:opacity-85"
+                    style={{
+                      backgroundColor: isNight ? "rgba(168, 85, 247, 0.18)" : "rgba(217, 119, 6, 0.15)",
+                      color: isNight ? "#d8b4fe" : "#b45309",
+                    }}
+                    title="Toggle Day / Night lighting"
+                  >
+                    {isNight ? <Moon className="h-2.5 w-2.5" /> : <Sun className="h-2.5 w-2.5" />}
+                    {isNight ? "Night" : "Day View"}
+                  </button>
                   <h2 className="truncate text-xs font-semibold sm:text-sm">
                     {TOUR_CHAPTERS[tourChapterIdx].title}
                   </h2>
@@ -627,12 +680,15 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
               {TOUR_CHAPTERS[tourChapterIdx].actionLabel && TOUR_CHAPTERS[tourChapterIdx].actionMode && (
                 <button
                   type="button"
-                  onClick={() =>
-                    focusStation(
-                      TOUR_CHAPTERS[tourChapterIdx].station,
-                      TOUR_CHAPTERS[tourChapterIdx].actionMode,
-                    )
-                  }
+                  onClick={() => {
+                    const mode = TOUR_CHAPTERS[tourChapterIdx].actionMode;
+                    if (mode?.switchTo2DTour) {
+                      stopTour();
+                      onSwitch2D({ startTour2D: true });
+                      return;
+                    }
+                    focusStation(TOUR_CHAPTERS[tourChapterIdx].station, mode);
+                  }}
                   className="shrink-0 rounded-lg px-2.5 py-1.5 font-mono text-[10px] font-semibold transition-opacity hover:opacity-90"
                   style={{
                     backgroundColor: isNight ? "#38bdf8" : "#0284c7",
@@ -703,15 +759,29 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
                   <ChevronRight className="h-3.5 w-3.5" />
                 </button>
               </div>
-              <button
-                type="button"
-                onClick={stopTour}
-                className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 font-mono text-[11px] font-semibold transition-opacity hover:opacity-85"
-                style={{ color: isNight ? "#fca5a5" : "#b91c1c" }}
-              >
-                <Square className="h-2.5 w-2.5" />
-                End Tour
-              </button>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  onClick={() => {
+                    stopTour();
+                    onSwitch2D({ startTour2D: true });
+                  }}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg border px-2.5 font-mono text-[11px] font-medium transition-opacity hover:opacity-85"
+                  style={{ borderColor: isNight ? "rgba(255,255,255,0.14)" : "rgba(15,23,42,0.14)" }}
+                >
+                  <LayoutList className="h-3 w-3" />
+                  Tour 2D
+                </button>
+                <button
+                  type="button"
+                  onClick={stopTour}
+                  className="inline-flex h-8 items-center gap-1 rounded-lg px-2.5 font-mono text-[11px] font-semibold transition-opacity hover:opacity-85"
+                  style={{ color: isNight ? "#fca5a5" : "#b91c1c" }}
+                >
+                  <Square className="h-2.5 w-2.5" />
+                  End Tour
+                </button>
+              </div>
             </div>
               </div>
             </aside>
