@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Box, Compass, Flower2, Sparkles } from "lucide-react";
+import { ArrowUp, Box, Compass, Flower2, Sparkles } from "lucide-react";
 import { CherryBlossomLayer } from "@/components/CherryBlossomLayer";
 import { CommandPalette } from "@/components/CommandPalette";
 import { MotionChrome } from "@/components/MotionChrome";
@@ -36,6 +36,14 @@ export function PortfolioWorkspace() {
   const [tour2DStep, setTour2DStep] = useState(0);
   const [tour2DPaused, setTour2DPaused] = useState(false);
   const [blossomsEnabled, setBlossomsEnabled] = useState(true);
+  const [showScrollTop, setShowScrollTop] = useState(false);
+
+  useEffect(() => {
+    const onScroll = () => setShowScrollTop(window.scrollY > 420);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    onScroll();
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
 
   const handleSelect2DStep = useCallback((idx: number) => {
     const safe = ((idx % TOUR_2D_STEPS.length) + TOUR_2D_STEPS.length) % TOUR_2D_STEPS.length;
@@ -201,6 +209,19 @@ export function PortfolioWorkspace() {
               <span className="hidden sm:inline">Enter </span>3D Studio
             </span>
           </button>
+
+          {showScrollTop && (
+            <button
+              type="button"
+              onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
+              aria-label="Scroll back to top"
+              title="Back to top"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-xl border transition-opacity hover:opacity-80"
+              style={{ borderColor: "var(--border)", color: "var(--text)" }}
+            >
+              <ArrowUp className="h-3.5 w-3.5" />
+            </button>
+          )}
         </div>
       )}
 
@@ -252,8 +273,8 @@ export function PortfolioWorkspace() {
         onToggleTheme={handleToggleTheme}
       />
 
-      <main className="lg:pl-60">
-        <div className="mx-auto max-w-4xl px-5 sm:px-8 lg:px-12">
+      <main>
+        <div className="mx-auto max-w-4xl px-5 sm:px-8">
           <HeroSection />
           <AboutSection />
           <ServicesSection />

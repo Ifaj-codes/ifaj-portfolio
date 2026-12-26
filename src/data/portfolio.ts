@@ -17,6 +17,7 @@ export interface ProjectItem {
   secondaryRepoUrl?: string;
   secondaryRepoLabel?: string;
   demoAccounts?: { role: string; email: string; password: string }[];
+  architectureFlow?: string[];
 }
 
 export interface ServiceItem {
@@ -125,6 +126,13 @@ export const PROJECTS: ProjectItem[] = [
       { role: "Buyer Demo", email: "buyer@krishihaat.com", password: "Password123" },
       { role: "Operator Demo", email: "operator2@krishihaat.com", password: "Password123" },
     ],
+    architectureFlow: [
+      "Next.js 16 App",
+      "BetterAuth Proxy",
+      "Express 5 API",
+      "MongoDB + Mongoose",
+      "SSLCommerz / Gemini",
+    ],
   },
   {
     slug: "zenspace",
@@ -148,6 +156,7 @@ export const PROJECTS: ProjectItem[] = [
     secondaryRepoUrl: "https://github.com/Ifaj-codes/zenspace-pro",
     secondaryRepoLabel: "Pro Branch",
     demoAccounts: [{ role: "Demo Workspace", email: "demo@zenspace.app", password: "password123" }],
+    architectureFlow: ["Next.js 14 Client", "JWT + bcrypt Auth", "Express REST API", "4-Table Neon PostgreSQL"],
   },
   {
     slug: "fixmate",
@@ -172,6 +181,7 @@ export const PROJECTS: ProjectItem[] = [
     secondaryRepoUrl: "https://github.com/Ifaj-codes/fixmate-server",
     secondaryRepoLabel: "Server Repo",
     demoAccounts: [{ role: "Admin Demo", email: "admin@fixmate.com", password: "Admin123#" }],
+    architectureFlow: ["Next.js 15 Roles UI", "JWT RBAC Middleware", "Express ES API", "MongoDB + Stripe + jsPDF"],
   },
   {
     slug: "dev-stack-builder",
@@ -190,25 +200,7 @@ export const PROJECTS: ProjectItem[] = [
     stack: ["React", "JavaScript", "Vite", "Tailwind CSS", "DaisyUI"],
     liveUrl: "https://dev-stack-builder-cyan.vercel.app",
     repoUrl: "https://github.com/Ifaj-codes/dev-stack-builder",
-  },
-  {
-    slug: "fit-log",
-    title: "Fit-Log",
-    subtitle: "Workout Library & Calorie Planning App",
-    category: "Frontend & Tools",
-    featured: true,
-    previewImage: "/projects/fitlog.png",
-    summary:
-      "Workout tracker for browsing structured exercises, organizing a daily routine, and totaling calories with localStorage persistence.",
-    architecture:
-      "Next.js + TypeScript frontend styled with Tailwind CSS and client-side localStorage state.",
-    highlights: [
-      "12-exercise library with duration and calorie sorting",
-      "Custom workout plan builder with live calorie totals",
-    ],
-    stack: ["Next.js", "TypeScript", "Tailwind CSS", "localStorage"],
-    liveUrl: "https://b14-a6-fit-log-fawn.vercel.app",
-    repoUrl: "https://github.com/Ifaj-codes/B14-A6-Fit-Log",
+    architectureFlow: ["Catalog Filter State", "Duplicate Guard Hook", "Responsive Stack Composer"],
   },
   {
     slug: "frame-production",
@@ -227,23 +219,7 @@ export const PROJECTS: ProjectItem[] = [
     ],
     stack: ["TypeScript", "Electron 34", "React 19", "Tailwind CSS", "Node.js", "REST API"],
     repoUrl: "https://github.com/Ifaj-codes/frame-production",
-  },
-  {
-    slug: "bazar-dor",
-    title: "Bazar-Dor",
-    subtitle: "Bangladesh Daily Commodity & Grocery Price Tracker",
-    category: "Frontend & Tools",
-    featured: false,
-    summary:
-      "Market-rate tracker for daily essentials across Bangladesh with division-level min/max/average price comparisons and daily change sorting.",
-    architecture:
-      "Next.js App Router + TypeScript app using Tailwind CSS, DaisyUI, and Better Auth.",
-    highlights: [
-      "Daily percentage delta indicators and price-range sorting",
-      "Division and local market breakdown per commodity",
-    ],
-    stack: ["Next.js", "TypeScript", "Tailwind CSS", "DaisyUI", "Better Auth"],
-    repoUrl: "https://github.com/Ifaj-codes/B14-A7-Bazar-Dor",
+    architectureFlow: ["Electron 34 Client", "Local JSON Offline Queue", "Role-Scoped REST API", "Web Ops Dashboard"],
   },
   {
     slug: "foodswifts-django",
@@ -262,6 +238,7 @@ export const PROJECTS: ProjectItem[] = [
     repoUrl: "https://github.com/Ifaj-codes/foodswifts",
     secondaryRepoUrl: "https://github.com/Ifaj-codes/library-system",
     secondaryRepoLabel: "Library Repo",
+    architectureFlow: ["Django URL Router", "Python Views & Forms", "Relational Models", "Template Inheritance UI"],
   },
 ];
 

@@ -102,6 +102,31 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           </div>
         </div>
 
+        {project.architectureFlow && project.architectureFlow.length > 0 && (
+          <div className="mt-5 rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+            <p className="font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+              System Topology Flow
+            </p>
+            <div className="mt-3 flex flex-wrap items-center gap-2">
+              {project.architectureFlow.map((node, idx) => (
+                <div key={node} className="flex items-center gap-2">
+                  <span
+                    className="rounded-lg border px-3 py-1.5 font-mono text-[11px] font-medium"
+                    style={{ backgroundColor: "var(--bg)", borderColor: "var(--border-strong)", color: "var(--ink)" }}
+                  >
+                    {node}
+                  </span>
+                  {idx < project.architectureFlow!.length - 1 && (
+                    <span className="font-mono text-xs font-semibold" style={{ color: "var(--accent)" }} aria-hidden="true">
+                      →
+                    </span>
+                  )}
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+
         <div className="mt-5 rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
           <p className="font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
             03 // Key Engineering Outcomes

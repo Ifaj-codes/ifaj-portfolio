@@ -11,6 +11,11 @@ const ARCHITECTURE_NOTES = [
     detail:
       "Instead of trusting client-stored secrets across origins, KrishiHaat routes BetterAuth and Bearer JWT exchanges through Next.js Route Handlers with explicit server-side role guards.",
   },
+  {
+    topic: "Offline Queues & Hybrid Fallbacks",
+    detail:
+      "Frame Production persists desktop workstation logs into a local JSON queue before sync, while Stark AI combines live web/Gemini inference with deterministic local verification.",
+  },
 ];
 
 export function ServicesSection() {
@@ -45,7 +50,7 @@ export function ServicesSection() {
       </div>
 
       {/* Systems Thinking / Architecture Trade-off Notes */}
-      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-2">
+      <div className="mt-10 grid grid-cols-1 gap-6 md:grid-cols-3">
         {ARCHITECTURE_NOTES.map((note) => (
           <div
             key={note.topic}

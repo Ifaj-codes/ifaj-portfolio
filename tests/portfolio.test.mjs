@@ -26,6 +26,14 @@ test("portfolio metadata and assets exist on disk", () => {
     assert.ok(project.repoUrl.startsWith("https://"), `Invalid repoUrl: ${project.slug}`);
     assert.ok(project.highlights.length > 0, `Missing highlights: ${project.slug}`);
     assert.ok(project.stack.length > 0, `Missing stack: ${project.slug}`);
+    assert.ok(
+      !project.repoUrl.includes("B14-"),
+      `Bootcamp assignment repo prefix should not be showcased: ${project.repoUrl}`,
+    );
+    assert.ok(
+      Array.isArray(project.architectureFlow) && project.architectureFlow.length >= 3,
+      `Missing architectureFlow topology nodes: ${project.slug}`,
+    );
     if (project.liveUrl) {
       assert.ok(project.liveUrl.startsWith("https://"), `Invalid liveUrl: ${project.slug}`);
     }
