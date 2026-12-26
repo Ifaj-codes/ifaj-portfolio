@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { MapPin, Minus, Plus } from "lucide-react";
+import { ChevronDown } from "lucide-react";
 import { EDUCATION } from "@/data/portfolio";
 
 const DETAILS_MAP: Record<string, string[]> = {
@@ -19,80 +19,53 @@ export function EducationSection() {
   const [openIndex, setOpenIndex] = useState<number>(0);
 
   return (
-    <section id="education" className="border-t py-12 sm:py-16" style={{ borderColor: "var(--border)" }}>
-      <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-        06 // Education
-      </p>
-      <h2 className="section-heading mt-2 font-semibold">
-        Academic timeline.{" "}
-        <span className="font-normal" style={{ color: "var(--muted)" }}>
-          Undergraduate engineering at BAIUST and school records.
-        </span>
-      </h2>
+    <section id="education" className="border-t py-14 sm:py-16" style={{ borderColor: "var(--border)" }}>
+      <div className="max-w-2xl">
+        <p className="font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+          Education
+        </p>
+        <h2 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+          Academic record.
+        </h2>
+      </div>
 
-      {/* Tamal Sen style interactive accordion */}
-      <div className="mt-8 space-y-2.5">
+      <div className="mt-8 divide-y border-y" style={{ borderColor: "var(--border)" }}>
         {EDUCATION.map((item, idx) => {
           const open = openIndex === idx;
           const tags = DETAILS_MAP[item.level] ?? [];
           return (
-            <div
-              key={item.level}
-              className="overflow-hidden rounded-xl border transition-colors"
-              style={{ borderColor: open ? "var(--border-strong)" : "var(--border)" }}
-            >
+            <div key={item.level} style={{ borderColor: "var(--border)" }}>
               <button
                 type="button"
                 onClick={() => setOpenIndex(open ? -1 : idx)}
                 aria-expanded={open}
-                className="flex w-full items-center justify-between gap-4 px-5 py-4 text-left transition-colors"
-                style={{
-                  backgroundColor: open ? "var(--ink)" : "var(--card)",
-                  color: open ? "var(--bg)" : "var(--ink)",
-                }}
+                className="flex w-full items-baseline justify-between gap-4 py-4 text-left transition-opacity hover:opacity-80"
               >
-                <div>
+                <div className="min-w-0">
                   <h3 className="text-sm font-semibold sm:text-base">{item.level}</h3>
-                  <p className="mt-0.5 font-mono text-xs opacity-75">{item.period}</p>
+                  <p className="mt-0.5 text-xs" style={{ color: "var(--muted)" }}>
+                    {item.institution} · {item.period}
+                  </p>
                 </div>
 
                 <div className="flex shrink-0 items-center gap-3">
-                  <span
-                    className="rounded-md px-2.5 py-1 font-mono text-xs font-medium"
-                    style={{
-                      backgroundColor: open ? "rgba(255,255,255,0.14)" : "var(--surface)",
-                      color: open ? "var(--bg)" : "var(--accent)",
-                    }}
-                  >
+                  <span className="font-mono text-xs font-medium" style={{ color: "var(--accent)" }}>
                     {item.result}
                   </span>
-                  <span
-                    className="inline-flex h-7 w-7 items-center justify-center rounded-full border"
-                    style={{ borderColor: open ? "rgba(255,255,255,0.28)" : "var(--border)" }}
-                  >
-                    {open ? <Minus className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-                  </span>
+                  <ChevronDown
+                    className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+                    style={{ color: "var(--muted)" }}
+                  />
                 </div>
               </button>
 
               {open && (
-                <div className="px-5 py-4" style={{ backgroundColor: "var(--card)" }}>
-                  <p className="flex items-center gap-1.5 text-sm font-medium">
-                    <MapPin className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} />
-                    {item.institution} · {item.detail}
-                  </p>
+                <div className="pb-4 text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
+                  <p>{item.detail}</p>
                   {tags.length > 0 && (
-                    <div className="mt-3 flex flex-wrap gap-2">
-                      {tags.map((tag) => (
-                        <span
-                          key={tag}
-                          className="rounded-full border px-2.5 py-0.5 font-mono text-[11px]"
-                          style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)", color: "var(--muted)" }}
-                        >
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
+                    <p className="mt-1.5 font-mono text-[11px]" style={{ color: "var(--ink)" }}>
+                      Coursework: {tags.join(" · ")}
+                    </p>
                   )}
                 </div>
               )}

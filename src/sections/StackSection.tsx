@@ -2,38 +2,30 @@ import { SKILL_GROUPS } from "@/data/portfolio";
 
 export function StackSection() {
   return (
-    <section id="stack" className="border-t py-12 sm:py-16" style={{ borderColor: "var(--border)" }}>
-      <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-        05 // Engineering Stack
-      </p>
-      <h2 className="section-heading mt-2 font-semibold">
-        Languages and frameworks.{" "}
-        <span className="font-normal" style={{ color: "var(--muted)" }}>
-          Tools used regularly in coursework and production apps.
-        </span>
-      </h2>
+    <section id="stack" className="border-t py-14 sm:py-16" style={{ borderColor: "var(--border)" }}>
+      <div className="max-w-2xl">
+        <p className="font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+          Technical Stack
+        </p>
+        <h2 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+          Languages, frameworks &amp; infrastructure used in production.
+        </h2>
+      </div>
 
-      <div className="mt-8 grid grid-cols-1 gap-4 md:grid-cols-2">
+      {/* Crisp Unix-manual specification table */}
+      <div className="mt-8 divide-y border-y" style={{ borderColor: "var(--border)" }}>
         {SKILL_GROUPS.map((group) => (
           <div
             key={group.category}
-            className="card-elevated rounded-2xl border p-6"
-            style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+            className="grid grid-cols-1 gap-2 py-4 sm:grid-cols-12 sm:items-baseline"
+            style={{ borderColor: "var(--border)" }}
           >
-            <p className="font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+            <p className="font-mono text-xs font-semibold uppercase tracking-wider sm:col-span-4" style={{ color: "var(--ink)" }}>
               {group.category}
             </p>
-            <div className="mt-4 flex flex-wrap gap-2">
-              {group.items.map((item) => (
-                <span
-                  key={item}
-                  className="rounded-lg border px-3 py-1 text-xs font-medium"
-                  style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
-                >
-                  {item}
-                </span>
-              ))}
-            </div>
+            <p className="text-sm leading-relaxed sm:col-span-8" style={{ color: "var(--muted)" }}>
+              {group.items.join("  ·  ")}
+            </p>
           </div>
         ))}
       </div>

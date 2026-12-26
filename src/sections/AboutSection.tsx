@@ -1,30 +1,26 @@
-import { InteractiveGrid } from "@/components/InteractiveGrid";
 import { LiveGithubStrip } from "@/components/LiveGithubStrip";
 import { PROFILE } from "@/data/portfolio";
 
 export function AboutSection() {
   return (
-    <section
-      id="about"
-      className="relative my-6 overflow-hidden rounded-2xl border px-6 py-12 sm:px-10 sm:py-14"
-      style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
-    >
-      <InteractiveGrid />
-      <div className="relative z-10">
-        <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-          02 // About
-        </p>
-        <h2 className="section-heading mt-3 max-w-3xl font-semibold">
-          {PROFILE.aboutLead}{" "}
-          <span className="font-normal" style={{ color: "var(--muted)" }}>
-            {PROFILE.aboutRest}
-          </span>
-        </h2>
-        <p className="mt-5 max-w-2xl text-sm leading-relaxed sm:text-base" style={{ color: "var(--muted)" }}>
-          {PROFILE.aboutExtra}
-        </p>
-        <LiveGithubStrip />
+    <section id="about" className="border-t py-14 sm:py-16" style={{ borderColor: "var(--border)" }}>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-12">
+        <div className="lg:col-span-4">
+          <p className="font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+            About &amp; Context
+          </p>
+          <h2 className="mt-2 font-serif text-3xl leading-tight tracking-tight">
+            {PROFILE.aboutLead}
+          </h2>
+        </div>
+
+        <div className="space-y-4 text-sm leading-relaxed sm:text-base lg:col-span-8" style={{ color: "var(--muted)" }}>
+          <p>{PROFILE.aboutRest}</p>
+          <p>{PROFILE.aboutExtra}</p>
+        </div>
       </div>
+
+      <LiveGithubStrip />
     </section>
   );
 }

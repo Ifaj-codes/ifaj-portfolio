@@ -21,15 +21,15 @@ export function ContactFooter() {
   };
 
   return (
-    <footer id="contact" className="border-t pt-12 pb-10 sm:pt-16" style={{ borderColor: "var(--border)" }}>
+    <footer id="contact" className="border-t pt-14 pb-10 sm:pt-16" style={{ borderColor: "var(--border)" }}>
       <div className="flex items-end justify-between gap-4">
-        <div>
-          <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-            08 // Contact
+        <div className="max-w-2xl">
+          <p className="font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+            Contact
           </p>
-          <h2 className="section-heading mt-2 font-semibold">
+          <h2 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
             Let&apos;s work together.{" "}
-            <span className="font-normal" style={{ color: "var(--muted)" }}>
+            <span style={{ color: "var(--muted)" }}>
               Open to internships, freelance builds, and engineering teams.
             </span>
           </h2>
@@ -80,18 +80,18 @@ export function ContactFooter() {
         </div>
       </div>
 
-      <div className="mt-14 grid grid-cols-1 gap-4 sm:grid-cols-3">
+      <div className="mt-12 grid grid-cols-1 divide-y border-y sm:grid-cols-3 sm:divide-x sm:divide-y-0" style={{ borderColor: "var(--border)" }}>
         <button
           type="button"
           onClick={() => copyValue(PROFILE.email, "email")}
-          className="flex flex-col items-start rounded-full border px-6 py-4 text-left transition-colors hover:opacity-85"
-          style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+          className="flex flex-col items-start py-5 pr-4 text-left transition-opacity hover:opacity-80 sm:px-5"
+          style={{ borderColor: "var(--border)" }}
         >
           <span className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
             <Mail className="h-3.5 w-3.5" />
             {copiedField === "email" ? "Copied" : "Email"}
           </span>
-          <span className="mt-1 flex items-center gap-1.5 text-sm font-medium break-all">
+          <span className="mt-1.5 flex items-center gap-1.5 text-sm font-medium break-all">
             {PROFILE.email}
             {copiedField === "email" ? (
               <Check className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent)" }} />
@@ -103,13 +103,13 @@ export function ContactFooter() {
 
         <a
           href={`tel:${PROFILE.phones[0].replace(/\s+/g, "")}`}
-          className="flex flex-col items-start rounded-full border px-6 py-4 transition-colors hover:opacity-85"
-          style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+          className="flex flex-col items-start py-5 transition-opacity hover:opacity-80 sm:px-5"
+          style={{ borderColor: "var(--border)" }}
         >
           <span className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
             <Phone className="h-3.5 w-3.5" /> Phone
           </span>
-          <span className="mt-1 text-sm font-medium">{PROFILE.phones[0]}</span>
+          <span className="mt-1.5 text-sm font-medium">{PROFILE.phones[0]}</span>
           <span className="font-mono text-[11px]" style={{ color: "var(--muted)" }}>
             {PROFILE.phones[1]}
           </span>
@@ -118,14 +118,14 @@ export function ContactFooter() {
         <button
           type="button"
           onClick={() => copyValue(PROFILE.location, "location")}
-          className="flex flex-col items-start rounded-full border px-6 py-4 text-left transition-colors hover:opacity-85"
-          style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
+          className="flex flex-col items-start py-5 text-left transition-opacity hover:opacity-80 sm:pl-5"
+          style={{ borderColor: "var(--border)" }}
         >
           <span className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--muted)" }}>
             <MapPin className="h-3.5 w-3.5" />
             {copiedField === "location" ? "Copied" : "Location"}
           </span>
-          <span className="mt-1 text-sm font-medium">{PROFILE.location}</span>
+          <span className="mt-1.5 text-sm font-medium">{PROFILE.location}</span>
           <span className="font-mono text-[11px]" style={{ color: "var(--muted)" }}>
             Click to copy
           </span>

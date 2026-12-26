@@ -13,16 +13,15 @@ export function CertificatesSection() {
   const pdfCerts = CERTIFICATES.filter((c) => c.assetType === "pdf");
 
   return (
-    <section id="certificates" className="border-t py-12 sm:py-16" style={{ borderColor: "var(--border)" }}>
-      <p className="font-mono text-xs uppercase tracking-widest" style={{ color: "var(--accent)" }}>
-        07 // Credentials
-      </p>
-      <h2 className="section-heading mt-2 font-semibold">
-        Certificates, volunteering &amp; races.{" "}
-        <span className="font-normal" style={{ color: "var(--muted)" }}>
-          University contests, volunteering, and official marathon finishes.
-        </span>
-      </h2>
+    <section id="certificates" className="border-t py-14 sm:py-16" style={{ borderColor: "var(--border)" }}>
+      <div className="max-w-2xl">
+        <p className="font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
+          Credentials &amp; Endurance
+        </p>
+        <h2 className="mt-2 font-serif text-3xl leading-tight tracking-tight sm:text-4xl">
+          Certificates, contest volunteering &amp; trail runs.
+        </h2>
+      </div>
 
       <div className="mt-8 grid grid-cols-1 gap-5 md:grid-cols-2">
         {imageCerts.map((cert) => (
