@@ -61,7 +61,7 @@ export function ProjectsSection({ initialProjectSlug }: { initialProjectSlug?: s
                 role="tab"
                 aria-selected={active}
                 onClick={() => setCategory(item)}
-                className="min-h-10 rounded-lg border px-3 text-xs font-medium transition-colors"
+                className="min-h-10 rounded-xl border px-3.5 text-xs font-medium transition-all"
                 style={{
                   backgroundColor: active ? "var(--ink)" : "var(--card)",
                   color: active ? "var(--bg)" : "var(--muted)",
@@ -81,7 +81,7 @@ export function ProjectsSection({ initialProjectSlug }: { initialProjectSlug?: s
           {featured.map((project) => (
             <article
               key={project.slug}
-              className="group flex flex-col justify-between overflow-hidden rounded-xl border transition-all duration-200 hover:-translate-y-0.5"
+              className="group card-elevated flex flex-col justify-between overflow-hidden rounded-2xl border hover:-translate-y-1"
               style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
             >
               <div>
@@ -93,11 +93,16 @@ export function ProjectsSection({ initialProjectSlug }: { initialProjectSlug?: s
                   style={{ borderColor: "var(--border)", backgroundColor: "var(--surface)" }}
                 >
                   <div
-                    className="flex items-center justify-between border-b px-3.5 py-2 font-mono text-[11px]"
+                    className="flex items-center justify-between gap-2 border-b px-3.5 py-2 font-mono text-[11px]"
                     style={{ borderColor: "var(--border)", color: "var(--muted)" }}
                   >
+                    <span className="flex items-center gap-1.5" aria-hidden="true">
+                      <span className="h-2 w-2 rounded-full bg-rose-400/75" />
+                      <span className="h-2 w-2 rounded-full bg-amber-400/75" />
+                      <span className="h-2 w-2 rounded-full bg-emerald-400/75" />
+                    </span>
                     <span className="truncate">{project.liveUrl?.replace("https://", "") ?? project.slug}</span>
-                    <span>Inspect ↗</span>
+                    <span className="shrink-0">Inspect ↗</span>
                   </div>
                   <div className="relative aspect-[16/10] w-full overflow-hidden">
                     <Image
@@ -177,7 +182,7 @@ export function ProjectsSection({ initialProjectSlug }: { initialProjectSlug?: s
           {compact.length > 0 ? "Additional Repositories & Archive" : "All Repositories Quick Index"}
         </p>
         <div
-          className="divide-y rounded-xl border"
+          className="card-elevated divide-y overflow-hidden rounded-2xl border"
           style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
         >
           {(compact.length > 0 ? compact : visible).map((project) => (

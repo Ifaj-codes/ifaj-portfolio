@@ -28,14 +28,14 @@ export function CertificatesSection() {
         {imageCerts.map((cert) => (
           <div
             key={cert.id}
-            className="group rounded-xl border p-4"
+            className="group card-elevated rounded-2xl border p-4"
             style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
           >
             <button
               type="button"
               onClick={() => setActiveCert(cert)}
               aria-label={`Preview ${cert.title}`}
-              className="relative block aspect-[16/10] w-full overflow-hidden rounded-lg border bg-white"
+              className="relative block aspect-[16/10] w-full overflow-hidden rounded-xl border bg-white"
               style={{ borderColor: "var(--border)" }}
             >
               <Image

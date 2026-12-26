@@ -24,12 +24,12 @@ export function ServicesSection() {
           return (
             <div
               key={service.id}
-              className="group rounded-xl border p-6 transition-transform duration-200 hover:-translate-y-0.5"
+              className="group card-elevated rounded-2xl border p-6 hover:-translate-y-1"
               style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
             >
               <div className="flex items-center justify-between">
                 <div
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-xl border"
                   style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
                 >
                   <Icon className="h-4 w-4" style={{ color: markColor }} />

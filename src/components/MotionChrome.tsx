@@ -80,9 +80,9 @@ export function MotionChrome() {
           type="button"
           onClick={() => window.scrollTo({ top: 0, behavior: "smooth" })}
           aria-label="Scroll back to top"
-          className="fixed right-5 bottom-5 z-40 inline-flex h-11 w-11 items-center justify-center rounded-lg border shadow-md transition-transform hover:-translate-y-0.5"
+          className="fixed right-4 bottom-20 z-40 inline-flex h-10 w-10 items-center justify-center rounded-xl border shadow-lg backdrop-blur-md transition-transform hover:-translate-y-0.5 sm:right-6"
           style={{
-            backgroundColor: "var(--card)",
+            backgroundColor: "var(--surface)",
             borderColor: "var(--border-strong)",
             color: "var(--ink)",
           }}

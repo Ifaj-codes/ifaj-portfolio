@@ -2,7 +2,8 @@
 
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Box, Compass, Sparkles } from "lucide-react";
+import { Box, Compass, Flower2, Sparkles } from "lucide-react";
+import { CherryBlossomLayer } from "@/components/CherryBlossomLayer";
 import { CommandPalette } from "@/components/CommandPalette";
 import { MotionChrome } from "@/components/MotionChrome";
 import { Sidebar } from "@/components/Sidebar";
@@ -34,6 +35,7 @@ export function PortfolioWorkspace() {
   const [tour2DActive, setTour2DActive] = useState(false);
   const [tour2DStep, setTour2DStep] = useState(0);
   const [tour2DPaused, setTour2DPaused] = useState(false);
+  const [blossomsEnabled, setBlossomsEnabled] = useState(true);
 
   const handleSelect2DStep = useCallback((idx: number) => {
     const safe = ((idx % TOUR_2D_STEPS.length) + TOUR_2D_STEPS.length) % TOUR_2D_STEPS.length;
@@ -127,7 +129,16 @@ export function PortfolioWorkspace() {
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="relative min-h-screen overflow-x-clip">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none fixed inset-x-0 top-0 -z-10 h-96 opacity-65"
+        style={{
+          background:
+            "radial-gradient(ellipse 65% 55% at 78% 0%, var(--blossom-soft), transparent 72%), radial-gradient(ellipse 55% 45% at 24% 0%, var(--accent-soft), transparent 72%)",
+        }}
+      />
+      <CherryBlossomLayer enabled={blossomsEnabled} />
       <MotionChrome />
       <Sidebar onOpenPalette={() => setPaletteOpen(true)} />
 
@@ -140,6 +151,20 @@ export function PortfolioWorkspace() {
             color: "var(--text)",
           }}
         >
+          <button
+            type="button"
+            onClick={() => setBlossomsEnabled((v) => !v)}
+            aria-label={blossomsEnabled ? "Pause cherry blossoms" : "Show cherry blossoms"}
+            title={blossomsEnabled ? "Hide cherry blossoms" : "Show cherry blossoms"}
+            className="inline-flex h-8 w-8 items-center justify-center rounded-xl transition-colors hover:opacity-85"
+            style={{
+              backgroundColor: blossomsEnabled ? "var(--blossom-soft)" : "transparent",
+              color: blossomsEnabled ? "var(--blossom)" : "var(--muted)",
+            }}
+          >
+            <Flower2 className="h-3.5 w-3.5" />
+          </button>
+
           <button
             type="button"
             onClick={handleStart2DTour}

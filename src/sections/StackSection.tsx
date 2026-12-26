@@ -17,7 +17,7 @@ export function StackSection() {
         {SKILL_GROUPS.map((group) => (
           <div
             key={group.category}
-            className="rounded-xl border p-6"
+            className="card-elevated rounded-2xl border p-6"
             style={{ backgroundColor: "var(--card)", borderColor: "var(--border)" }}
           >
             <p className="font-mono text-xs uppercase tracking-wider" style={{ color: "var(--muted)" }}>
@@ -27,7 +27,7 @@ export function StackSection() {
               {group.items.map((item) => (
                 <span
                   key={item}
-                  className="rounded-md border px-2.5 py-1 text-xs font-medium"
+                  className="rounded-lg border px-3 py-1 text-xs font-medium"
                   style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}
                 >
                   {item}
