@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, ArrowUpRight, Check, Copy, ExternalLink, FileText, Layers, X } from "lucide-react";
+import { ContactForm } from "@/components/ContactForm";
 import { GitHubIcon, LinkedInIcon } from "@/components/BrandIcons";
 import { CERTIFICATES, EDUCATION, PROFILE, PROJECTS, SKILL_GROUPS, type ProjectCategory } from "@/data/portfolio";
 
@@ -404,6 +405,7 @@ export function IfajOsOverlay({ open, activeTab, onTabChange, onClose, onSwitch2
               <p className="text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
                 Reach out directly for software engineering internships, freelance projects, or collaboration.
               </p>
+              <ContactForm compact />
               <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <button
                   type="button"

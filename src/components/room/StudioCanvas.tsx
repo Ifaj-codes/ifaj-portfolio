@@ -8,7 +8,7 @@ import { EffectComposer } from "three/examples/jsm/postprocessing/EffectComposer
 import { RenderPass } from "three/examples/jsm/postprocessing/RenderPass.js";
 import { UnrealBloomPass } from "three/examples/jsm/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "three/examples/jsm/postprocessing/OutputPass.js";
-import { Cpu, FileText, LayoutList, Moon, RotateCcw, Sun } from "lucide-react";
+import { Compass, Cpu, FileText, LayoutList, Moon, RotateCcw, Square, Sun, Volume2, VolumeX } from "lucide-react";
 import {
   buildRamenScene,
   STATION_PRESETS,
@@ -51,6 +51,9 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
   const [speaker, setSpeaker] = useState<AnimeCharacter>("jarvis");
   const [hoverLabel, setHoverLabel] = useState<{ text: string; x: number; y: number } | null>(null);
   const [webglUnsupported, setWebglUnsupported] = useState(false);
+  const [sceneReady, setSceneReady] = useState(false);
+  const [ambientMuted, setAmbientMuted] = useState(false);
+  const [tourActive, setTourActive] = useState(false);
 
   const focusStation = (
     station: StationId,
@@ -76,17 +79,20 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     }
 
     if (mode?.chatSpeaker) {
+      setTourActive(false);
       setOsOpen(false);
       setFridgeOpen(false);
       setSpeaker(mode.chatSpeaker);
       setTimeout(() => setChatOpen(true), 320);
     } else if (mode?.fridgeFilter) {
+      setTourActive(false);
       setChatOpen(false);
       setOsOpen(false);
       handleRef.current?.setTalkingSpeaker(null);
       setFridgeFilter(mode.fridgeFilter);
       setTimeout(() => setFridgeOpen(true), 320);
     } else if (mode?.osTab) {
+      setTourActive(false);
       setChatOpen(false);
       setFridgeOpen(false);
       handleRef.current?.setTalkingSpeaker(null);
@@ -177,6 +183,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     let nightAudioUnlocked = false;
     const onPointerDown = (e: PointerEvent) => {
       downPos = { x: e.clientX, y: e.clientY };
+      setTourActive(false);
       if (!nightAudioUnlocked) {
         nightAudioUnlocked = true;
         ramenShop.playNightAmbience();
@@ -228,6 +235,7 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
     const clock = new THREE.Clock();
     let raf = 0;
 
+    let firstFrameDone = false;
     const animate = () => {
       const delta = clock.getDelta();
       const elapsed = clock.getElapsedTime();
@@ -244,6 +252,10 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       controls.update();
       ramenShop.update(elapsed, delta);
       composer.render();
+      if (!firstFrameDone) {
+        firstFrameDone = true;
+        queueMicrotask(() => setSceneReady(true));
+      }
       raf = requestAnimationFrame(animate);
     };
     raf = requestAnimationFrame(animate);
@@ -271,6 +283,25 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
       bloomRef.current.strength = roomTheme === "night" ? 0.42 : 0.08;
     }
   }, [roomTheme]);
+
+  useEffect(() => {
+    handleRef.current?.setAmbientMuted(ambientMuted);
+  }, [ambientMuted]);
+
+  useEffect(() => {
+    if (!tourActive) return;
+    const tourOrder: StationId[] = ["ramenChat", "projects", "about", "credentials", "contact", "overview"];
+    let idx = 0;
+    const timer = window.setInterval(() => {
+      idx += 1;
+      if (idx >= tourOrder.length) {
+        setTourActive(false);
+        return;
+      }
+      focusStation(tourOrder[idx]);
+    }, 3200);
+    return () => window.clearInterval(timer);
+  }, [tourActive]);
 
   if (webglUnsupported) {
     return (
@@ -306,7 +337,23 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
 
   return (
     <div className="relative h-screen w-screen overflow-hidden select-none">
+      {/* Fullscreen WebGL 3D Canvas */}
       <div ref={containerRef} className="h-full w-full" />
+
+      {/* Smooth 3D Initialization Overlay */}
+      {!sceneReady && (
+        <div
+          className="fixed inset-0 z-50 flex flex-col items-center justify-center gap-3 transition-opacity duration-300"
+          style={{ backgroundColor: isNight ? "#020309" : "#dbe7f2", color: isNight ? "#f8fafc" : "#0f172a" }}
+        >
+          <p className="font-mono text-xs font-semibold uppercase tracking-widest" style={{ color: isNight ? "#38bdf8" : "#0369a1" }}>
+            Ifaj&apos;s Ramen · 3D Studio
+          </p>
+          <div className="h-1 w-44 overflow-hidden rounded-full bg-slate-500/25">
+            <div className="h-full w-2/3 animate-pulse rounded-full bg-sky-400" />
+          </div>
+        </div>
+      )}
 
       {/* Top HUD */}
       <header className="pointer-events-none fixed inset-x-0 top-0 z-30 flex flex-wrap items-center justify-between gap-2 p-3 sm:p-5">
@@ -366,6 +413,25 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
           <button
             type="button"
             onClick={() => {
+              const nextMuted = !ambientMuted;
+              setAmbientMuted(nextMuted);
+              handleRef.current?.setAmbientMuted(nextMuted);
+              if (!nextMuted) {
+                if (roomTheme === "day") handleRef.current?.singBird();
+                else handleRef.current?.playNightAmbience();
+              }
+            }}
+            aria-label={ambientMuted ? "Unmute ambient audio" : "Mute ambient audio"}
+            title={ambientMuted ? "Unmute bird & crickets" : "Mute ambient sound"}
+            className={`inline-flex min-h-9 min-w-9 items-center justify-center rounded-full border hover:opacity-85 ${blurClass}`}
+            style={glassStyle}
+          >
+            {ambientMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
               const nextTheme = roomTheme === "night" ? "day" : "night";
               setHoverLabel(null);
               setRoomTheme(nextTheme);
@@ -394,6 +460,26 @@ export function StudioCanvas({ onSwitch2D }: StudioCanvasProps) {
             className={`pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-1 rounded-full border p-1 shadow-lg ${blurClass}`}
             style={glassStyle}
           >
+            <button
+              type="button"
+              onClick={() => {
+                if (tourActive) {
+                  setTourActive(false);
+                  return;
+                }
+                setTourActive(true);
+                focusStation("ramenChat");
+              }}
+              className="inline-flex min-h-8 items-center gap-1.5 rounded-full px-3 font-mono text-[11px] font-semibold transition-colors"
+              style={{
+                backgroundColor: tourActive ? "#0284c7" : "transparent",
+                color: tourActive ? "#ffffff" : isNight ? "#38bdf8" : "#0369a1",
+              }}
+            >
+              {tourActive ? <Square className="h-2.5 w-2.5" /> : <Compass className="h-3 w-3" />}
+              {tourActive ? "Stop" : "Tour"}
+            </button>
+
             {(
               [
                 { id: "overview", label: "Overview" },

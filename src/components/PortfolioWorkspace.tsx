@@ -1,7 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { Box, Cpu } from "lucide-react";
+import { CommandPalette } from "@/components/CommandPalette";
 import { MotionChrome } from "@/components/MotionChrome";
 import { Sidebar } from "@/components/Sidebar";
 import { StudioCanvas } from "@/components/room/StudioCanvas";
@@ -23,9 +25,24 @@ interface Focus2DTarget {
 
 export function PortfolioWorkspace() {
   const [viewMode, setViewMode] = useState<"3d" | "2d">("3d");
+  const router = useRouter();
   const [target2D, setTarget2D] = useState<Focus2DTarget | null>(null);
   const [labOpen, setLabOpen] = useState(false);
   const [labPersona, setLabPersona] = useState<StarkPersona>("jarvis");
+  const [paletteOpen, setPaletteOpen] = useState(false);
+
+  const handleToggleTheme = useCallback(() => {
+    const current =
+      document.documentElement.getAttribute("data-theme") === "paper" ? "paper" : "dark";
+    const next = current === "dark" ? "paper" : "dark";
+    document.documentElement.setAttribute("data-theme", next);
+    try {
+      localStorage.setItem("ifaj-appearance", next);
+    } catch {
+      // ignore storage failure
+    }
+    window.dispatchEvent(new Event("ifaj-theme-change"));
+  }, []);
 
   useEffect(() => {
     if (viewMode !== "2d" || !target2D) return;
@@ -49,7 +66,7 @@ export function PortfolioWorkspace() {
   return (
     <div className="min-h-screen">
       <MotionChrome />
-      <Sidebar />
+      <Sidebar onOpenPalette={() => setPaletteOpen(true)} />
 
       <div className="fixed right-4 bottom-4 z-40 flex items-center gap-2 sm:right-6 sm:bottom-6">
         <button
@@ -80,6 +97,29 @@ export function PortfolioWorkspace() {
         onSpeakerChange={setLabPersona}
         onTalkingChange={() => undefined}
         onClose={() => setLabOpen(false)}
+      />
+
+      <CommandPalette
+        open={paletteOpen}
+        enabled={viewMode === "2d"}
+        onOpen={() => setPaletteOpen(true)}
+        onClose={() => setPaletteOpen(false)}
+        onNavigateSection={(sectionId) => {
+          document.getElementById(sectionId)?.scrollIntoView({ behavior: "smooth", block: "start" });
+        }}
+        onSelectProject={(slug) => {
+          setTarget2D({ section: "work", projectSlug: slug });
+        }}
+        onOpenLab={(persona) => {
+          setLabPersona(persona);
+          setLabOpen(true);
+        }}
+        onEnter3D={() => {
+          setTarget2D(null);
+          setViewMode("3d");
+        }}
+        onOpenCv={() => router.push("/cv")}
+        onToggleTheme={handleToggleTheme}
       />
 
       <main className="lg:pl-60">

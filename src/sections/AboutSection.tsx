@@ -1,4 +1,5 @@
 import { InteractiveGrid } from "@/components/InteractiveGrid";
+import { LiveGithubStrip } from "@/components/LiveGithubStrip";
 import { PROFILE } from "@/data/portfolio";
 
 export function AboutSection() {
@@ -22,6 +23,7 @@ export function AboutSection() {
         <p className="mt-5 max-w-2xl text-sm leading-relaxed sm:text-base" style={{ color: "var(--muted)" }}>
           {PROFILE.aboutExtra}
         </p>
+        <LiveGithubStrip />
       </div>
     </section>
   );

@@ -68,6 +68,7 @@ export interface RamenSceneHandle {
   hotspots: InteractiveHotspot[];
   setTheme: (theme: RoomTheme) => void;
   setTalkingSpeaker: (speaker: AnimeCharacter | null) => void;
+  setAmbientMuted: (muted: boolean) => void;
   singBird: () => void;
   playNightAmbience: () => void;
   update: (elapsed: number, delta: number) => void;
@@ -1568,11 +1569,17 @@ export function buildRamenScene(): RamenSceneHandle {
     textures.forEach((t) => t.dispose());
   };
 
+  const setAmbientMuted = (muted: boolean) => {
+    winterBird.setMuted(muted);
+    horrorNight.setMuted(muted);
+  };
+
   return {
     scene,
     hotspots,
     setTheme,
     setTalkingSpeaker,
+    setAmbientMuted,
     singBird: winterBird.sing,
     playNightAmbience: horrorNight.playNightAmbience,
     update,

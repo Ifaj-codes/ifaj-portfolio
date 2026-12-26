@@ -8,6 +8,7 @@ export interface BirdTrackers {
 
 export interface WinterBirdHandle {
   setTheme: (theme: RoomTheme) => void;
+  setMuted: (muted: boolean) => void;
   sing: () => void;
   update: (elapsed: number) => void;
   dispose: () => void;
@@ -157,10 +158,19 @@ export function buildWinterBird(
     });
   });
 
+  let muted = false;
+
   const sing = () => {
-    if (!active) return;
+    if (!active || muted) return;
     singUntil = lastElapsed + 1.1;
     playWinterBirdSong();
+  };
+
+  const setMuted = (nextMuted: boolean) => {
+    muted = nextMuted;
+    if (muted && sharedAudioCtx && sharedAudioCtx.state === "running") {
+      void sharedAudioCtx.suspend().catch(() => undefined);
+    }
   };
 
   const setTheme = (theme: RoomTheme) => {
@@ -250,5 +260,5 @@ export function buildWinterBird(
     }
   };
 
-  return { setTheme, sing, update, dispose };
+  return { setTheme, setMuted, sing, update, dispose };
 }

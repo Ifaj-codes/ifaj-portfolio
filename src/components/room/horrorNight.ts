@@ -10,6 +10,7 @@ export interface NightTrackers {
 
 export interface HorrorNightHandle {
   setTheme: (theme: RoomTheme) => void;
+  setMuted: (muted: boolean) => void;
   playNightAmbience: () => void;
   update: (elapsed: number) => void;
   dispose: () => void;
@@ -229,14 +230,22 @@ export function buildHorrorNight(
   horrorGroup.visible = false;
 
   let active = false;
+  let muted = false;
   let lastElapsed = 0;
   let lastInsectPlayTime = -10;
 
   const playNightAmbience = () => {
-    if (!active) return;
+    if (!active || muted) return;
     if (lastElapsed - lastInsectPlayTime < 4.5) return;
     lastInsectPlayTime = lastElapsed;
     playNightInsectsAudio();
+  };
+
+  const setMuted = (nextMuted: boolean) => {
+    muted = nextMuted;
+    if (muted && nightAudioCtx && nightAudioCtx.state === "running") {
+      void nightAudioCtx.suspend().catch(() => undefined);
+    }
   };
 
   const setTheme = (theme: RoomTheme) => {
@@ -257,7 +266,7 @@ export function buildHorrorNight(
     }
 
     // Periodic calm night crickets & breeze once Web Audio is unlocked by user click
-    if (elapsed > 1.5 && elapsed - lastInsectPlayTime >= 7.2) {
+    if (!muted && elapsed > 1.5 && elapsed - lastInsectPlayTime >= 7.2) {
       if (nightAudioCtx && nightAudioCtx.state === "running") {
         lastInsectPlayTime = elapsed;
         playNightInsectsAudio();
@@ -271,5 +280,5 @@ export function buildHorrorNight(
     }
   };
 
-  return { setTheme, playNightAmbience, update, dispose };
+  return { setTheme, setMuted, playNightAmbience, update, dispose };
 }

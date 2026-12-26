@@ -3,6 +3,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ArrowDownLeft, ArrowUpRight, Check, Copy, Mail, MapPin, Phone } from "lucide-react";
+import { ContactForm } from "@/components/ContactForm";
 import { Magnetic } from "@/components/Magnetic";
 import { PROFILE } from "@/data/portfolio";
 
@@ -103,6 +104,8 @@ export function ContactFooter() {
           </span>
         </button>
       </div>
+
+      <ContactForm />
 
       {/* Oversized editorial wordmark */}
       <div className="mt-14 overflow-hidden border-t pt-8" style={{ borderColor: "var(--border)" }}>

@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { ArrowUpRight, FileText, Mail, Menu, Moon, Sun, X } from "lucide-react";
+import { ArrowUpRight, FileText, Mail, Menu, Moon, Search, Sun, X } from "lucide-react";
 import { GitHubIcon, LinkedInIcon } from "./BrandIcons";
 import { PROFILE } from "@/data/portfolio";
 
@@ -30,7 +30,7 @@ function getServerTheme(): "paper" | "dark" {
   return "paper";
 }
 
-export function Sidebar() {
+export function Sidebar({ onOpenPalette }: { onOpenPalette?: () => void }) {
   const [activeId, setActiveId] = useState("home");
   const [menuOpen, setMenuOpen] = useState(false);
   const [localTime, setLocalTime] = useState("");
@@ -104,6 +104,21 @@ export function Sidebar() {
           </a>
 
           <div className="flex items-center gap-1.5">
+            {onOpenPalette && (
+              <button
+                type="button"
+                onClick={onOpenPalette}
+                aria-label="Open quick command palette"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md border transition-colors"
+                style={{
+                  borderColor: "var(--border)",
+                  backgroundColor: "var(--card)",
+                  color: "var(--text)",
+                }}
+              >
+                <Search className="h-3.5 w-3.5" />
+              </button>
+            )}
             <button
               type="button"
               onClick={toggleTheme}
@@ -210,6 +225,29 @@ export function Sidebar() {
         </div>
 
         <div className="space-y-3 border-t pt-4" style={{ borderColor: "var(--border)" }}>
+          {onOpenPalette && (
+            <button
+              type="button"
+              onClick={onOpenPalette}
+              className="flex w-full items-center justify-between rounded-lg border px-3 py-2 text-xs font-medium transition-colors"
+              style={{
+                borderColor: "var(--border)",
+                backgroundColor: "var(--card)",
+                color: "var(--muted)",
+              }}
+            >
+              <span className="inline-flex items-center gap-2">
+                <Search className="h-3.5 w-3.5" />
+                Command Bar
+              </span>
+              <span
+                className="rounded border px-1.5 py-0.5 font-mono text-[10px]"
+                style={{ borderColor: "var(--border)", color: "var(--text)" }}
+              >
+                Ctrl+K
+              </span>
+            </button>
+          )}
           <Link
             href="/cv"
             className="flex w-full items-center justify-between rounded-lg border px-3 py-2 text-xs font-medium transition-colors hover:opacity-90"

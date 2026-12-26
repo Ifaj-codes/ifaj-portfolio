@@ -72,29 +72,49 @@ export function ProjectModal({ project, onClose }: ProjectModalProps) {
           </div>
         )}
 
-        <p className="mt-5 text-sm leading-relaxed sm:text-base">{project.summary}</p>
+        <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-2">
+          <div className="rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+            <p className="font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+              01 // Scope &amp; Goal
+            </p>
+            <p className="mt-1.5 text-sm leading-relaxed">{project.summary}</p>
+          </div>
 
-        <div className="mt-5 border-l-2 pl-4" style={{ borderColor: "var(--accent)" }}>
-          <p className="flex items-center gap-2 font-mono text-xs uppercase tracking-wider" style={{ color: "var(--accent)" }}>
-            <Layers className="h-3.5 w-3.5" /> Architecture
-          </p>
-          <p className="mt-1 text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
-            {project.architecture}
-          </p>
+          <div className="rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+            <p className="flex items-center gap-2 font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+              <Layers className="h-3.5 w-3.5" /> 02 // System Architecture
+            </p>
+            <p className="mt-1.5 text-sm leading-relaxed" style={{ color: "var(--muted)" }}>
+              {project.architecture}
+            </p>
+          </div>
         </div>
 
-        <ul className="mt-5 space-y-2">
-          {project.highlights.map((item) => (
-            <li key={item} className="flex items-start gap-2.5 text-sm">
-              <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
-              <span>{item}</span>
-            </li>
-          ))}
-        </ul>
+        <div className="mt-5 rounded-xl border p-4" style={{ backgroundColor: "var(--surface)", borderColor: "var(--border)" }}>
+          <p className="font-mono text-[10.5px] uppercase tracking-wider" style={{ color: "var(--accent)" }}>
+            03 // Key Engineering Outcomes
+          </p>
+          <ul className="mt-2.5 space-y-2">
+            {project.highlights.map((item) => (
+              <li key={item} className="flex items-start gap-2.5 text-sm">
+                <Check className="mt-0.5 h-4 w-4 shrink-0" style={{ color: "var(--accent)" }} />
+                <span>{item}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
 
-        <p className="mt-5 font-mono text-xs leading-relaxed" style={{ color: "var(--muted)" }}>
-          {project.stack.join(" · ")}
-        </p>
+        <div className="mt-4 flex flex-wrap gap-1.5">
+          {project.stack.map((tech) => (
+            <span
+              key={tech}
+              className="rounded-md border px-2 py-0.5 font-mono text-[11px]"
+              style={{ backgroundColor: "var(--bg)", borderColor: "var(--border)", color: "var(--muted)" }}
+            >
+              {tech}
+            </span>
+          ))}
+        </div>
 
         <div className="mt-6 flex flex-wrap gap-2.5 border-t pt-5" style={{ borderColor: "var(--border)" }}>
           {project.liveUrl && (
