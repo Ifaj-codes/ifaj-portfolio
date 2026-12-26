@@ -168,19 +168,22 @@ export function PortfolioWorkspace() {
           <button
             type="button"
             onClick={handleStart2DTour}
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-medium transition-opacity hover:opacity-80"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-xs font-medium transition-opacity hover:opacity-80 sm:px-2.5"
             style={{ color: "var(--text)" }}
           >
-            <Compass className="h-3.5 w-3.5" style={{ color: "var(--accent)" }} /> 2D Tour
+            <Compass className="h-3.5 w-3.5 shrink-0" style={{ color: "var(--accent)" }} />
+            <span>
+              <span className="hidden sm:inline">2D </span>Tour
+            </span>
           </button>
 
           <button
             type="button"
             onClick={() => setLabOpen(true)}
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl px-2.5 text-xs font-semibold transition-opacity hover:opacity-85"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xl px-2 text-xs font-semibold transition-opacity hover:opacity-85 sm:px-2.5"
             style={{ backgroundColor: "var(--card)", color: "var(--accent)" }}
           >
-            <Sparkles className="h-3.5 w-3.5" /> Stark AI
+            <Sparkles className="h-3.5 w-3.5 shrink-0" /> Stark AI
           </button>
 
           <button
@@ -190,10 +193,13 @@ export function PortfolioWorkspace() {
               setTour2DActive(false);
               setViewMode("3d");
             }}
-            className="inline-flex h-8 items-center gap-1.5 rounded-xl px-3 text-xs font-medium transition-opacity hover:opacity-90"
+            className="inline-flex h-8 items-center gap-1.5 whitespace-nowrap rounded-xl px-2.5 text-xs font-medium transition-opacity hover:opacity-90 sm:px-3"
             style={{ backgroundColor: "var(--ink)", color: "var(--bg)" }}
           >
-            <Box className="h-3.5 w-3.5" /> Enter 3D Studio
+            <Box className="h-3.5 w-3.5 shrink-0" />
+            <span>
+              <span className="hidden sm:inline">Enter </span>3D Studio
+            </span>
           </button>
         </div>
       )}
