@@ -137,6 +137,20 @@ body {
   animation: spin-slow 11s linear infinite;
 }
 
+@keyframes ecg-travel {
+  0% {
+    stroke-dashoffset: 100;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.ecg-pulse-path {
+  stroke-dasharray: 24 76;
+  animation: ecg-travel 3.2s linear infinite;
+}
+
 .thumb-zoom {
   transition: transform 420ms cubic-bezier(0.22, 1, 0.36, 1);
 }
@@ -150,7 +164,8 @@ body {
     scroll-behavior: auto;
   }
   .marquee-track,
-  .globe-spin {
+  .globe-spin,
+  .ecg-pulse-path {
     animation: none !important;
   }
   .thumb-zoom,

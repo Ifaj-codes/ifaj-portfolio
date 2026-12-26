@@ -37,9 +37,36 @@ export function ContactFooter() {
         <ArrowDownLeft className="hidden h-7 w-7 shrink-0 sm:block" style={{ color: "var(--muted)" }} />
       </div>
 
-      {/* Dennis Snellenberg inspired divider with intersecting magnetic circle CTA */}
-      <div className="relative mt-12 mb-10 flex items-center">
-        <div className="h-px w-full" style={{ backgroundColor: "var(--border-strong)" }} />
+      {/* Heartbeat ECG divider wave with intersecting magnetic circle CTA */}
+      <div className="relative mt-10 mb-10 flex items-center">
+        <svg
+          viewBox="0 0 900 56"
+          preserveAspectRatio="none"
+          aria-hidden="true"
+          className="h-14 w-full overflow-visible"
+        >
+          <path
+            d="M 0 28 L 130 28 Q 140 21 150 28 L 164 28 L 170 33 L 180 5 L 190 49 L 198 28 L 212 28 Q 224 19 236 28 L 405 28 Q 415 21 425 28 L 439 28 L 445 33 L 455 5 L 465 49 L 473 28 L 487 28 Q 499 19 511 28 L 665 28 Q 675 21 685 28 L 699 28 L 705 33 L 715 5 L 725 49 L 733 28 L 747 28 Q 759 19 771 28 L 900 28"
+            fill="none"
+            stroke="var(--border-strong)"
+            strokeWidth={1.35}
+            vectorEffect="non-scaling-stroke"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+          />
+          <path
+            d="M 0 28 L 130 28 Q 140 21 150 28 L 164 28 L 170 33 L 180 5 L 190 49 L 198 28 L 212 28 Q 224 19 236 28 L 405 28 Q 415 21 425 28 L 439 28 L 445 33 L 455 5 L 465 49 L 473 28 L 487 28 Q 499 19 511 28 L 665 28 Q 675 21 685 28 L 699 28 L 705 33 L 715 5 L 725 49 L 733 28 L 747 28 Q 759 19 771 28 L 900 28"
+            pathLength={100}
+            fill="none"
+            stroke="var(--accent-2)"
+            strokeWidth={2}
+            vectorEffect="non-scaling-stroke"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="ecg-pulse-path"
+            style={{ filter: "drop-shadow(0 0 6px var(--accent-2))" }}
+          />
+        </svg>
         <div className="absolute right-6 sm:right-12">
           <Magnetic strength={0.35}>
             <a
